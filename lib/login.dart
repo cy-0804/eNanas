@@ -44,7 +44,7 @@ class LoginPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Color(0xFFE4E7E6)),
+                  border: Border.all(color: const Color(0xFFE4E7E6)),
                 ),
                 child: const TextField(
                   decoration: InputDecoration(
@@ -70,7 +70,7 @@ class LoginPage extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Color(0xFFE4E7E6)),
+                  border: Border.all(color: const Color(0xFFE4E7E6)),
                 ),
                 child: const TextField(
                   obscureText: true,
@@ -89,6 +89,52 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 25),
 
+            // --- LOGIN BUTTON  ---
+            Container(
+              width: 205,
+              height: 48,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFFA0BAAF),
+                    Color(0xFF426F62),
+                  ],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0D1814).withOpacity(0.15),
+                    offset: const Offset(0, 2),
+                    blurRadius: 2,
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () {
+                    // Handle Login Action
+                  },
+                  child: const Center(
+                    child: Text(
+                      "Login",
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: 0.17,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
             // OR text
             const Text(
               "or",
@@ -100,36 +146,24 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // Apple + Google login buttons
+// Apple + Google login buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Apple
-                Container(
-                  width: 48,
-                  height: 48,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Color(0xFFE4E7E6)),
-                    color: Colors.white,
-                  ),
-                  child: Image.asset('assets/img/apple.png'),
+                _buildSocialBtn(
+                  'assets/img/apple.png',
+                  () {
+                    // Handle Apple Tap
+                    print("Apple Tapped"); 
+                  },
                 ),
-
                 const SizedBox(width: 10),
-
-                // Google
-                Container(
-                  width: 48,
-                  height: 48,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Color(0xFFE4E7E6)),
-                    color: Colors.white,
-                  ),
-                  child: Image.asset('assets/img/google.png'),
+                _buildSocialBtn(
+                  'assets/img/google.png',
+                  () {
+                    // Handle Google Tap
+                    print("Google Tapped");
+                  },
                 ),
               ],
             ),
@@ -138,9 +172,9 @@ class LoginPage extends StatelessWidget {
 
             // Don't have account?
             RichText(
-              text: TextSpan(
+              text: const TextSpan(
                 children: [
-                  const TextSpan(
+                  TextSpan(
                     text: "Don’t have an account?  ",
                     style: TextStyle(
                       color: Color(0xFF0D1814),
@@ -149,7 +183,7 @@ class LoginPage extends StatelessWidget {
                   ),
                   TextSpan(
                     text: "Sign up",
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Color(0xFF427662),
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
@@ -165,4 +199,30 @@ class LoginPage extends StatelessWidget {
       ),
     );
   }
+
+// Helper function for Social Buttons with Click Effect
+  Widget _buildSocialBtn(String assetPath, VoidCallback onTap) {
+    return Material(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: const BorderSide(color: Color(0xFFE4E7E6)),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(12),
+          child: Image.asset(
+            assetPath,
+            // Ensure the image doesn't block the click hit-test
+            fit: BoxFit.contain, 
+          ),
+        ),
+      ),
+    );
+  }
+  
 }

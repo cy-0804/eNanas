@@ -66,7 +66,6 @@ class _LoadingScreenState extends State<LoadingScreen> {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
-    final screenHeight = MediaQuery.of(context).size.height;
 
     // Responsive sizes
     double mascotWidth = screenWidth * 0.45;
@@ -76,91 +75,84 @@ class _LoadingScreenState extends State<LoadingScreen> {
     double loadingTextSize = screenWidth < 350 ? 18 : 22;
 
     return Scaffold(
-      body: Container(
+      backgroundColor: Colors.white,
+      body: SizedBox(
         width: double.infinity,
         height: double.infinity,
-        color: Colors.white,
-        child: Stack(
+        child: Column(
+          // This centers the elements vertically
+          mainAxisAlignment: MainAxisAlignment.center,
+          // This centers the elements horizontally
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-
-            // Mascot GIF
-            Positioned(
-              top: screenHeight * 0.15,
-              left: (screenWidth / 2) - (mascotWidth / 2),
+            
+            // 1. Mascot GIF
+            Container(
+              width: mascotWidth,
+              height: mascotHeight,
+              alignment: Alignment.center,
               child: Container(
-                width: mascotWidth,
-                height: mascotHeight,
-                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF8E86E), Color(0xFFFFD100)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(75),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(6),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(75),
+                    child: Image.asset(
+                      'assets/img/loading.gif',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 8), // Spacing between Image and Bar
+
+            // 2. Progress Bar
+            Container(
+              width: progressBarWidth,
+              height: 13,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF7F8F9),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: FractionallySizedBox(
+                alignment: Alignment.centerLeft,
+                widthFactor: progressPercent,
                 child: Container(
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFF8E86E), Color(0xFFFFD100)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                    borderRadius: BorderRadius.circular(75),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(75),
-                      child: Image.asset(
-                        'assets/img/loading.gif',
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                    color: const Color(0xFFFFD100),
+                    borderRadius: BorderRadius.circular(5),
                   ),
                 ),
               ),
             ),
 
-            // Progress Bar
-            Positioned(
-              top: screenHeight * 0.55,
-              left: (screenWidth / 2) - (progressBarWidth / 2),
-              child: Container(
-                width: progressBarWidth,
-                height: 13,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7F8F9),
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: progressPercent,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFFD100),
-                      borderRadius: BorderRadius.circular(5),
-                    ),
-                  ),
-                ),
+            const SizedBox(height: 20), // Spacing between Bar and Text
+
+            // 3. Loading Text
+            Text(
+              'Loading',
+              style: TextStyle(
+                fontSize: loadingTextSize,
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
               ),
             ),
-
-            // Loading Text
-            Positioned(
-              top: screenHeight * 0.6,
-              left: 0,
-              right: 0,
-              child: Column(
-                children: [
-                  Text(
-                    'Loading',
-                    style: TextStyle(
-                        fontSize: loadingTextSize,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.black),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${(progressPercent * 100).toInt()}%',
-                    style: TextStyle(
-                        fontSize: loadingTextSize,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.black),
-                  ),
-                ],
+            const SizedBox(height: 8),
+            Text(
+              '${(progressPercent * 100).toInt()}%',
+              style: TextStyle(
+                fontSize: loadingTextSize,
+                fontWeight: FontWeight.w600,
+                color: Colors.black,
               ),
             ),
           ],
