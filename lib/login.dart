@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:enanas/signup.dart'; 
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -20,8 +22,6 @@ class LoginPage extends StatelessWidget {
               height: 281,
               fit: BoxFit.cover,
             ),
-
-            const SizedBox(height: 40),
 
             // Log In text
             const Text(
@@ -143,7 +143,7 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-// Apple + Google login buttons
+            // Apple + Google login buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -165,29 +165,42 @@ class LoginPage extends StatelessWidget {
               ],
             ),
 
-            const SizedBox(height: 60),
+            const SizedBox(height: 30),
 
             // Don't have account?
             RichText(
-              text: const TextSpan(
+              text: TextSpan(
                 children: [
-                  TextSpan(
+                  const TextSpan(
                     text: "Don’t have an account?  ",
-                    style: TextStyle(color: Color(0xFF0D1814), fontSize: 14),
+                    style: TextStyle(
+                      color: Color(0xFF0D1814),
+                      fontSize: 14,
+                    ),
                   ),
                   TextSpan(
                     text: "Sign up",
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: Color(0xFF427662),
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
+                    // Add the recognizer here
+                    recognizer: TapGestureRecognizer()
+                      ..onTap = () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const SignUpPage(),
+                          ),
+                        );
+                      },
                   ),
                 ],
               ),
             ),
-
-            const SizedBox(height: 40),
+          const SizedBox(height: 60),
+             
           ],
         ),
       ),
