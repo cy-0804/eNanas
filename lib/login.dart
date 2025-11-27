@@ -138,10 +138,7 @@ class LoginPage extends StatelessWidget {
             // OR text
             const Text(
               "or",
-              style: TextStyle(
-                fontSize: 14,
-                color: Color(0xFF0D1814),
-              ),
+              style: TextStyle(fontSize: 14, color: Color(0xFF0D1814)),
             ),
 
             const SizedBox(height: 20),
@@ -176,10 +173,7 @@ class LoginPage extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: "Don’t have an account?  ",
-                    style: TextStyle(
-                      color: Color(0xFF0D1814),
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Color(0xFF0D1814), fontSize: 14),
                   ),
                   TextSpan(
                     text: "Sign up",
