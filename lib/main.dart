@@ -4,6 +4,7 @@ import 'home_page.dart';
 import 'login.dart';
 import 'loading.dart';
 import 'profile.dart';
+import 'registration.dart';
 
 void main() {
   runApp(MyApp());
@@ -14,7 +15,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const ProfileApp(),
+      home: const EntrepreneurRegistrationPage(),
     );
   }
 }
