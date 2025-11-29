@@ -1,9 +1,111 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
-import 'package:enanas/signup.dart'; 
+import 'package:enanas/signup.dart';
+import 'package:enanas/services/auth_service.dart';
+import 'package:enanas/home_page.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final AuthService _authService = AuthService();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Error'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleLogin() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text.trim();
+
+    if (username.isEmpty) {
+      _showErrorDialog('Please enter your username');
+      return;
+    }
+
+    if (password.isEmpty) {
+      _showErrorDialog('Please enter your password');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final userCredential = await _authService.signInWithUsernamePassword(username, password);
+
+      if (userCredential != null && mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomePage()),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorDialog(e.toString().replaceAll('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final userCredential = await _authService.signInWithGoogle();
+
+      if (userCredential != null && mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const HomePage()),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorDialog(e.toString());
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -15,7 +117,6 @@ class LoginPage extends StatelessWidget {
           children: [
             const SizedBox(height: 115),
 
-            // Lorry image
             Image.asset(
               'assets/img/lorry.png',
               width: 281,
@@ -23,7 +124,6 @@ class LoginPage extends StatelessWidget {
               fit: BoxFit.cover,
             ),
 
-            // Log In text
             const Text(
               "Log In",
               style: TextStyle(
@@ -36,7 +136,6 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // Username TextField
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Container(
@@ -46,8 +145,10 @@ class LoginPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFFE4E7E6)),
                 ),
-                child: const TextField(
-                  decoration: InputDecoration(
+                child: TextField(
+                  controller: _usernameController,
+                  enabled: !_isLoading,
+                  decoration: const InputDecoration(
                     border: InputBorder.none,
                     hintText: "Username",
                     hintStyle: TextStyle(
@@ -62,7 +163,6 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // Password TextField
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Container(
@@ -72,9 +172,11 @@ class LoginPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: const Color(0xFFE4E7E6)),
                 ),
-                child: const TextField(
+                child: TextField(
+                  controller: _passwordController,
+                  enabled: !_isLoading,
                   obscureText: true,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     border: InputBorder.none,
                     hintText: "Password",
                     hintStyle: TextStyle(
@@ -89,7 +191,6 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // --- LOGIN BUTTON  ---
             Container(
               width: 205,
               height: 48,
@@ -115,19 +216,26 @@ class LoginPage extends StatelessWidget {
                 color: Colors.transparent,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(10),
-                  onTap: () {
-                    // Handle Login Action
-                  },
-                  child: const Center(
-                    child: Text(
-                      "Login",
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 0.17,
-                      ),
-                    ),
+                  onTap: _isLoading ? null : _handleLogin,
+                  child: Center(
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )
+                        : const Text(
+                            "Login",
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 0.17,
+                            ),
+                          ),
                   ),
                 ),
               ),
@@ -135,7 +243,6 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // OR text
             const Text(
               "or",
               style: TextStyle(fontSize: 14, color: Color(0xFF0D1814)),
@@ -143,36 +250,30 @@ class LoginPage extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // Apple + Google login buttons
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _buildSocialBtn(
                   'assets/img/apple.png',
                   () {
-                    // Handle Apple Tap
-                    print("Apple Tapped"); 
+                    print("Apple Tapped");
                   },
                 ),
                 const SizedBox(width: 10),
                 _buildSocialBtn(
                   'assets/img/google.png',
-                  () {
-                    // Handle Google Tap
-                    print("Google Tapped");
-                  },
+                  _isLoading ? null : _handleGoogleSignIn,
                 ),
               ],
             ),
 
             const SizedBox(height: 30),
 
-            // Don't have account?
             RichText(
               text: TextSpan(
                 children: [
                   const TextSpan(
-                    text: "Don’t have an account?  ",
+                    text: "Don't have an account?  ",
                     style: TextStyle(
                       color: Color(0xFF0D1814),
                       fontSize: 14,
@@ -185,7 +286,6 @@ class LoginPage extends StatelessWidget {
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                     ),
-                    // Add the recognizer here
                     recognizer: TapGestureRecognizer()
                       ..onTap = () {
                         Navigator.push(
@@ -199,16 +299,16 @@ class LoginPage extends StatelessWidget {
                 ],
               ),
             ),
-          const SizedBox(height: 60),
-             
+            const SizedBox(height: 60),
           ],
         ),
       ),
     );
   }
 
-// Helper function for Social Buttons with Click Effect
-  Widget _buildSocialBtn(String assetPath, VoidCallback onTap) {
+  Widget _buildSocialBtn(String assetPath, VoidCallback? onTap) {
+    final bool isGoogleButton = assetPath.contains('google');
+
     return Material(
       color: Colors.white,
       shape: RoundedRectangleBorder(
@@ -222,14 +322,17 @@ class LoginPage extends StatelessWidget {
           width: 48,
           height: 48,
           padding: const EdgeInsets.all(12),
-          child: Image.asset(
-            assetPath,
-            // Ensure the image doesn't block the click hit-test
-            fit: BoxFit.contain, 
-          ),
+          child: (_isLoading && isGoogleButton)
+              ? const CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF427662)),
+                )
+              : Image.asset(
+                  assetPath,
+                  fit: BoxFit.contain,
+                ),
         ),
       ),
     );
   }
-  
 }

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:enanas/annoucement.dart';
+import 'package:enanas/profile.dart';
+import 'package:enanas/widgets/app_bottom_nav.dart';
 
 // Define the primary brand color
 const Color eNanasGreen = Color(0xFF0C512D);
@@ -6,8 +9,14 @@ const Color eNanasLightGreen = Color(0xFF67B084);
 const Color eNanasGrey = Color(0xFFF7F7F7);
 const Color eNanasOrange = Color(0xFFF5B767);
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
 
   // Reusable widget for the 'See All' link
   Widget _buildSeeAllText() {
@@ -251,37 +260,7 @@ class HomePage extends StatelessWidget {
               ),
 
               // ---------------- BOTTOM NAV ----------------
-              Container(
-                height: 60,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  border: Border(
-                    top: BorderSide(color: Colors.black12, width: 0.5),
-                  ),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: const [
-                    BottomNavItem(
-                      assetPath: 'assets/img/home.png',
-                      label: "Home",
-                      active: true,
-                    ),
-                    BottomNavItem(
-                      assetPath: 'assets/img/announcement.png',
-                      label: "Announcements",
-                    ),
-                    BottomNavItem(
-                      assetPath: 'assets/img/farm.png',
-                      label: "Farm",
-                    ),
-                    BottomNavItem(
-                      assetPath: 'assets/img/profile.png',
-                      label: "Profile",
-                    ),
-                  ],
-                ),
-              ),
+              const AppBottomNav(currentIndex: 0),
 
               // ---------------- HOME INDICATOR ----------------
               Container(
@@ -313,6 +292,7 @@ class BottomNavItem extends StatelessWidget {
   final String? assetPath; // Optional
   final String label;
   final bool active;
+  final VoidCallback? onTap;
 
   const BottomNavItem({
     super.key,
@@ -320,6 +300,7 @@ class BottomNavItem extends StatelessWidget {
     this.assetPath,
     required this.label,
     this.active = false,
+    this.onTap,
   }) : assert(
          icon != null || assetPath != null,
          'Either icon or assetPath must be provided',
@@ -344,20 +325,24 @@ class BottomNavItem extends StatelessWidget {
       );
     }
 
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        displayedIcon,
-        const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            color: active ? eNanasLightGreen : const Color(0xFF676767),
-            fontSize: 10,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          displayedIcon,
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              color: active ? eNanasLightGreen : const Color(0xFF676767),
+              fontSize: 10,
+              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

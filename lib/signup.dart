@@ -1,15 +1,113 @@
 import 'package:flutter/material.dart';
+import 'package:enanas/services/auth_service.dart';
+import 'package:enanas/services/user_service.dart';
+import 'package:enanas/home_page.dart';
 
-class SignUpPage extends StatelessWidget {
+class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
 
   @override
+  State<SignUpPage> createState() => _SignUpPageState();
+}
+
+class _SignUpPageState extends State<SignUpPage> {
+  final AuthService _authService = AuthService();
+  final UserService _userService = UserService();
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showErrorDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Error'),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _handleSignUp() async {
+    final username = _usernameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _passwordController.text.trim();
+
+    // Validate username
+    final usernameError = UserService.validateUsername(username);
+    if (usernameError != null) {
+      _showErrorDialog(usernameError);
+      return;
+    }
+
+    // Validate email
+    if (email.isEmpty || !email.contains('@')) {
+      _showErrorDialog('Please enter a valid email address');
+      return;
+    }
+
+    // Validate password
+    if (password.length < 6) {
+      _showErrorDialog('Password must be at least 6 characters');
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // Create auth account (skip username check since database is fresh)
+      final userCredential = await _authService.createUserWithEmailPassword(email, password);
+
+      if (userCredential != null && userCredential.user != null) {
+        // Create user profile in Firestore
+        await _userService.createUserProfile(
+          userId: userCredential.user!.uid,
+          username: username,
+          email: email,
+        );
+
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const HomePage()),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorDialog(e.toString().replaceAll('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // -- Colors from CSS --
     const Color textMain = Color(0xFF0D1814);
     const Color borderColor = Color(0xFFE4E7E6);
-    const Color btnGradientTop = Color(0xFFA0BAB0); 
-    const Color btnGradientBottom = Color(0xFF427662); 
+    const Color btnGradientTop = Color(0xFFA0BAB0);
+    const Color btnGradientBottom = Color(0xFF427662);
     const Color linkColor = Color(0xFF427662);
 
     return Scaffold(
@@ -21,40 +119,33 @@ class SignUpPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                
-// --- Header Section ---
                 Stack(
                   alignment: Alignment.topCenter,
                   children: [
-                    // 1. Content (Image + Text)
                     Padding(
-                      // Adjust 'top' to push the whole block down if it hits the arrow
-                      padding: const EdgeInsets.only(top: 10.0), 
+                      padding: const EdgeInsets.only(top: 10.0),
                       child: Column(
                         children: [
                           const SizedBox(height: 90),
-                          // --- NEW MAIN IMAGE ---
                           Container(
-                            width: 150, // Adjust size as needed
+                            width: 150,
                             height: 150,
                             margin: const EdgeInsets.only(bottom: 24),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(16),
                               image: const DecorationImage(
-                                image: AssetImage('assets/img/signupmain.png'), // Replace with your signup image
+                                image: AssetImage('assets/img/signupmain.png'),
                                 fit: BoxFit.cover,
                               ),
                             ),
                           ),
-                          
-                          // Welcome Text
                           const Text(
                             "Welcome to eNanas",
                             style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w500,
-                              color: Color(0xFF0D1814), // textMain
-                              fontFamily: 'DM Sans', 
+                              color: Color(0xFF0D1814),
+                              fontFamily: 'DM Sans',
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -62,21 +153,17 @@ class SignUpPage extends StatelessWidget {
                             "Create an account to access.",
                             style: TextStyle(
                               fontSize: 14,
-                              color: Color(0xFF0D1814), // textMain
+                              color: Color(0xFF0D1814),
                               fontFamily: 'DM Sans',
                             ),
                           ),
                         ],
                       ),
                     ),
-
-                    // 2. Back Arrow (Placed last so it floats ON TOP)
                     Align(
                       alignment: Alignment.centerLeft,
                       child: GestureDetector(
-                        onTap: () {
-                          Navigator.pop(context); 
-                        },
+                        onTap: () => Navigator.pop(context),
                         child: const Padding(
                           padding: EdgeInsets.all(8.0),
                           child: Icon(Icons.arrow_back, color: Color(0xFF0D1814)),
@@ -87,16 +174,17 @@ class SignUpPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 32),
 
-                // --- Form Section ---
-                _buildTextField("Username"),
+                _buildTextField("Username", controller: _usernameController),
                 const SizedBox(height: 12),
-                _buildTextField("Email Address", keyboardType: TextInputType.emailAddress),
+                _buildTextField("Email Address",
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 12),
-                _buildTextField("Password (8+ Characters)", isPassword: true),
+                _buildTextField("Password (6+ Characters)",
+                    controller: _passwordController, isPassword: true),
 
                 const SizedBox(height: 24),
 
-                // --- Sign Up Button (Gradient) ---
                 Container(
                   width: double.infinity,
                   height: 48,
@@ -119,18 +207,26 @@ class SignUpPage extends StatelessWidget {
                     color: Colors.transparent,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(10),
-                      onTap: () {
-                        // Handle Sign Up Logic
-                      },
-                      child: const Center(
-                        child: Text(
-                          "Sign Up",
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      onTap: _isLoading ? null : _handleSignUp,
+                      child: Center(
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor:
+                                      AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              )
+                            : const Text(
+                                "Sign Up",
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -138,18 +234,13 @@ class SignUpPage extends StatelessWidget {
 
                 const SizedBox(height: 24),
 
-                // --- Alternative / OR ---
                 const Text(
                   "or",
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: textMain,
-                  ),
+                  style: TextStyle(fontSize: 14, color: textMain),
                 ),
 
                 const SizedBox(height: 12),
 
-                // --- Social Buttons ---
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
@@ -161,21 +252,15 @@ class SignUpPage extends StatelessWidget {
 
                 const SizedBox(height: 40),
 
-                // --- Footer / Login Link ---
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text(
                       "Already have an account? ",
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: textMain,
-                      ),
+                      style: TextStyle(fontSize: 14, color: textMain),
                     ),
                     GestureDetector(
-                      onTap: () {
-                        Navigator.pop(context); // Go back to Login
-                      },
+                      onTap: () => Navigator.pop(context),
                       child: const Text(
                         "Log In",
                         style: TextStyle(
@@ -187,7 +272,7 @@ class SignUpPage extends StatelessWidget {
                     ),
                   ],
                 ),
-                
+
                 const SizedBox(height: 20),
               ],
             ),
@@ -197,9 +282,10 @@ class SignUpPage extends StatelessWidget {
     );
   }
 
-  // --- Helper Widget for Text Fields ---
   Widget _buildTextField(String placeholder,
-      {bool isPassword = false, TextInputType keyboardType = TextInputType.text}) {
+      {bool isPassword = false,
+      TextInputType keyboardType = TextInputType.text,
+      TextEditingController? controller}) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -207,12 +293,11 @@ class SignUpPage extends StatelessWidget {
         border: Border.all(color: const Color(0xFFE4E7E6)),
       ),
       child: TextField(
+        controller: controller,
+        enabled: !_isLoading,
         obscureText: isPassword,
         keyboardType: keyboardType,
-        style: const TextStyle(
-          fontSize: 14,
-          color: Color(0xFF0D1814),
-        ),
+        style: const TextStyle(fontSize: 14, color: Color(0xFF0D1814)),
         decoration: InputDecoration(
           hintText: placeholder,
           hintStyle: const TextStyle(
@@ -221,14 +306,14 @@ class SignUpPage extends StatelessWidget {
             fontWeight: FontWeight.w400,
           ),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           isDense: true,
         ),
       ),
     );
   }
 
-  // --- Helper Widget for Social Buttons ---
   Widget _buildSocialBtn(String assetPath, Color borderColor) {
     return Container(
       width: 48,
@@ -245,10 +330,7 @@ class SignUpPage extends StatelessWidget {
           onTap: () {},
           child: Padding(
             padding: const EdgeInsets.all(12.0),
-            child: Image.asset(
-              assetPath,
-              fit: BoxFit.contain,
-            ),
+            child: Image.asset(assetPath, fit: BoxFit.contain),
           ),
         ),
       ),

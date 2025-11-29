@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "533164976500",
+    "project_id": "enanas-479704",
+    "storage_bucket": "enanas-479704.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:533164976500:android:be6a432f9c9944478fa421",
+        "android_client_info": {
+          "package_name": "com.example.enanas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCRQZiCTdHrQeZdmxXuKs7Qe8jBq3RWUXI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

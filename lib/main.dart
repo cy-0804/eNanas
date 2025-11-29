@@ -1,11 +1,16 @@
 import 'package:enanas/loading.dart';
 import 'package:flutter/material.dart';
-import 'home_page.dart';
-import 'login.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'loading.dart';
-import 'profile.dart';
 
-void main() {
+
+void main() async {
+  // Ensure Flutter binding is initialized
+  WidgetsFlutterBinding.ensureInitialized();
+  
+  // Initialize Firebase
+  await Firebase.initializeApp();
+  
   runApp(MyApp());
 }
 
@@ -14,7 +19,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const ProfileApp(),
+      home: LoadingScreen(),
     );
   }
 }
