@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:enanas/services/user_service.dart';
@@ -54,10 +55,13 @@ class AuthService {
   // Sign out
   Future<void> signOut() async {
     try {
-      await Future.wait([
-        _auth.signOut(),
-        _googleSignIn.signOut(),
-      ]);
+      await _auth.signOut();
+      try {
+        await _googleSignIn.signOut();
+      } catch (e) {
+        // Ignore Google sign out errors (e.g. if not signed in with Google)
+        debugPrint('Google sign out failed: $e');
+      }
     } catch (e) {
       throw Exception('Failed to sign out: ${e.toString()}');
     }

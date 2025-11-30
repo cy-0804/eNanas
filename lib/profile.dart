@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:enanas/widgets/app_bottom_nav.dart';
+import 'package:enanas/registration.dart';
+
 
 void main() {
-  runApp(ProfileApp());
+  runApp(const ProfileApp());
 }
 
 class ProfileApp extends StatelessWidget {
   const ProfileApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return const MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Scaffold(backgroundColor: Colors.white, body: ProfilePage()),
     );
@@ -17,52 +18,80 @@ class ProfileApp extends StatelessWidget {
 }
 
 class ProfilePage extends StatelessWidget {
+  final String name;
+  final String role;
+  final String location;
+  final String? profileImage;
+  final bool isCurrentUser;
+
+  const ProfilePage({
+    super.key,
+    this.name = 'Melissa Peters',
+    this.role = 'Entrepreneur',
+    this.location = 'Selangor, Malaysia',
+    this.profileImage,
+    this.isCurrentUser = true,
+  });
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.black),
+          onPressed: () => Navigator.pop(context),
+        ),
+        // No actions needed as settings is now a main tab
+      ),
       body: SingleChildScrollView(
         child: Column(
           children: [
-            SizedBox(height: 60),
+            SizedBox(height: isCurrentUser ? 60 : 20),
             Center(
               child: Container(
-                padding: EdgeInsets.all(2), // 🔥 thinner black border
-                decoration: BoxDecoration(
+                padding: const EdgeInsets.all(2), // 🔥 thinner black border
+                decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.black, // outer black border
                 ),
                 child: Container(
-                  padding: EdgeInsets.all(3), // 🔥 white gap size
-                  decoration: BoxDecoration(
+                  padding: const EdgeInsets.all(3), // 🔥 white gap size
+                  decoration: const BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white, // middle white ring
                   ),
                   child: CircleAvatar(
                     radius: 70,
-                    backgroundImage: NetworkImage(
-                      'https://s3-alpha-sig.figma.com/img/e45d/62df/9e8e044e037bb7ddf9ffce61f316de12?Expires=1765152000&Key-Pair-Id=APKAQ4GOSFWCW27IBOMQ&Signature=fQaL67aaBNQFx9pHKT2MizkKoIrvVLURl-uhD9-IbGjEL~IrpySkQbvupt-pv3AL~EleiWI-265l68eOFaCoq75fZDdFwlojixTickjxHV6jsxEMSZmGr23c3wUpklilg4Dqb-WROhoG0bDLllto3KLA7IySnCU13MdGK6Ik-XodaeT7dPFcKS7y-c2ZveENNbEK7OkTV~9EQ1ok1jNgTADGOIlHf1OQye1Y9~dNX3vVBGlt76cKC4V3J-aaxIfVMapVdr--oXqTGgLUjiTkLUia2yWqNGoEn5fc10VyXaC8i2mxyCuycIMvsgpHBO6Mu3FRSNa3-JvJweDDABSZsQ__',
-                    ),
+                    backgroundImage: profileImage != null
+                        ? (profileImage!.startsWith('http')
+                            ? NetworkImage(profileImage!)
+                            : AssetImage(profileImage!) as ImageProvider)
+                        : const NetworkImage(
+                            'https://ui-avatars.com/api/?name=Melissa+Peters&background=0D8ABC&color=fff',
+                          ),
                   ),
                 ),
               ),
             ),
 
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
 
             // Name, Role, Location
             Column(
               children: [
                 Text(
-                  'Melissa Peters',
-                  style: TextStyle(
+                  name,
+                  style: const TextStyle(
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF242760),
                   ),
                 ),
                 Text(
-                  'Entrepreneur',
+                  role,
                   style: TextStyle(fontSize: 16, color: Colors.grey[700]),
                 ),
                 Row(
@@ -73,17 +102,20 @@ class ProfilePage extends StatelessWidget {
                       size: 18,
                       color: Colors.grey[700],
                     ),
-                    SizedBox(width: 4),
-                    Text(
-                      'Selangor, Malaysia',
-                      style: TextStyle(color: Colors.grey[700]),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        location,
+                        style: TextStyle(color: Colors.grey[700]),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
               ],
             ),
 
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
 
             // Shop Info
             Padding(
@@ -93,44 +125,7 @@ class ProfilePage extends StatelessWidget {
                 children: [
                   // Shop Name
                   Column(
-                    children: [
-                      Text(
-                        'Shop Name:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Melissa\'s Store', // replace with actual shop name
-                        style: TextStyle(fontSize: 16),
-                      ),
-                    ],
-                  ),
-
-                  SizedBox(height: 24),
-
-                  // Contact Number
-                  Column(
-                    children: [
-                      Text(
-                        'Contact Number:',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                      ),
-                      SizedBox(height: 4),
-                      Text('+91-9556781395', style: TextStyle(fontSize: 16)),
-                    ],
-                  ),
-
-                  SizedBox(height: 24),
-
-                  // Shop Address
-                  Column(
-                    children: [
+                    children: const [
                       Text(
                         'Shop Address:',
                         style: TextStyle(
@@ -150,7 +145,7 @@ class ProfilePage extends StatelessWidget {
               ),
             ),
 
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
 
             // Social Icons Row
             Padding(
@@ -163,73 +158,40 @@ class ProfilePage extends StatelessWidget {
                     width: 40,
                     height: 40,
                   ),
-                  SizedBox(width: 16), // spacing between icons
+                  const SizedBox(width: 16), // spacing between icons
                   Image.asset(
                     'assets/img/instagram.png',
                     width: 40,
                     height: 40,
                   ),
-                  SizedBox(width: 16),
+                  const SizedBox(width: 16),
                   Image.asset('assets/img/tiktok.png', width: 40, height: 40),
                 ],
               ),
             ),
 
-            SizedBox(height: 20),
+            const SizedBox(height: 20),
 
-            // Edit Profile Button
-            ElevatedButton(
-              onPressed: () {},
-              child: Text('Edit Profile'),
-              style: ElevatedButton.styleFrom(
-                padding: EdgeInsets.symmetric(horizontal: 40, vertical: 12),
-                foregroundColor: Colors.white, // sets text color
-                backgroundColor: Color(0xFF427662), // button background color
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+            // Edit Profile Button (Only for current user)
+            if (isCurrentUser)
+              ElevatedButton(
+                onPressed: () {},
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
+                  foregroundColor: Colors.white, // sets text color
+                  backgroundColor: const Color(0xFF427662), // button background color
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  textStyle: const TextStyle(fontSize: 16),
                 ),
-                textStyle: TextStyle(fontSize: 16),
+                child: const Text('Edit Profile'),
               ),
-            ),
 
-            SizedBox(height: 80), // for bottom nav spacing
+            const SizedBox(height: 80), // for bottom nav spacing
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNav(currentIndex: 3),
-    );
-  }
-
-  Widget _socialIcon(IconData icon, Color color) {
-    return CircleAvatar(
-      backgroundColor: color.withOpacity(0.2),
-      child: Icon(icon, color: color),
-    );
-  }
-
-  Widget _socialIconAsset(String assetPath) {
-    return Container(
-      width: 50,
-      height: 50,
-      padding: EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: Colors.grey[200],
-        shape: BoxShape.circle,
-      ),
-      child: Image.asset(assetPath, fit: BoxFit.contain),
-    );
-  }
-
-  Widget _bottomNavItem(IconData icon, String label, bool active) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, color: active ? Colors.blue : Colors.grey),
-        Text(
-          label,
-          style: TextStyle(color: active ? Colors.blue : Colors.grey),
-        ),
-      ],
     );
   }
 }

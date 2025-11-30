@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:enanas/annoucement.dart';
-import 'package:enanas/profile.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:enanas/widgets/app_bottom_nav.dart';
+import 'package:enanas/announcement_view.dart';
+import 'package:enanas/services/firestore_service.dart';
+import 'dart:io';
 
 // Define the primary brand color
 const Color eNanasGreen = Color(0xFF0C512D);
@@ -17,6 +19,7 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+  final FirestoreService _firestoreService = FirestoreService();
 
   // Reusable widget for the 'See All' link
   Widget _buildSeeAllText() {
@@ -100,6 +103,7 @@ class _HomePageState extends State<HomePage> {
                           decoration: BoxDecoration(
                             color: eNanasGrey,
                             borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.transparent),
                           ),
                           child: Row(
                             children: [
@@ -140,6 +144,7 @@ class _HomePageState extends State<HomePage> {
                         child: Image.asset(
                           'assets/img/homepagebanner.png',
                           fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Container(color: Colors.grey),
                         ),
                       ),
 
@@ -170,6 +175,7 @@ class _HomePageState extends State<HomePage> {
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: const Color(0xFFE5E7EB)),
                               ),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -177,7 +183,7 @@ class _HomePageState extends State<HomePage> {
                                   Container(
                                     width: 44,
                                     height: 44,
-                                    decoration: BoxDecoration(
+                                    decoration: const BoxDecoration(
                                       color: Color(
                                         0xFFE0E0E0,
                                       ), // Light grey background
@@ -223,31 +229,185 @@ class _HomePageState extends State<HomePage> {
                         ),
                       ),
 
-                      const SizedBox(height: 16),
-
                       // ---------------- ANNOUNCEMENTS GRID/PLACEHOLDERS ----------------
                       Padding(
                         padding: const EdgeInsets.symmetric(
                           vertical: 16,
                           horizontal: 16,
                         ),
-                        child: Column(
-                          children: List.generate(
-                            2,
-                            (index) => Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: 12,
-                              ), // spacing between boxes
-                              child: Container(
-                                width: double.infinity, // full width
-                                height: 100, // adjust height as needed
+                        child: StreamBuilder<QuerySnapshot>(
+                          stream: _firestoreService.getAnnouncementsStream(),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return Text('Error: ${snapshot.error}');
+                            }
+
+                            if (snapshot.connectionState == ConnectionState.waiting) {
+                              return const Center(child: CircularProgressIndicator());
+                            }
+
+                            final docs = snapshot.data?.docs ?? [];
+                            final today = DateTime.now();
+                            
+                            final todaysAnnouncements = docs.where((doc) {
+                              final data = doc.data() as Map<String, dynamic>;
+                              final timestamp = data['dateTime'];
+                              if (timestamp == null) return false;
+                              
+                              DateTime date;
+                              if (timestamp is Timestamp) {
+                                date = timestamp.toDate();
+                              } else if (timestamp is String) {
+                                date = DateTime.tryParse(timestamp) ?? DateTime(0);
+                              } else {
+                                return false;
+                              }
+
+                              return date.year == today.year &&
+                                  date.month == today.month &&
+                                  date.day == today.day;
+                            }).toList();
+
+                            if (todaysAnnouncements.isEmpty) {
+                              return Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(24),
                                 decoration: BoxDecoration(
-                                  color: eNanasGrey,
+                                  color: const Color(0xFFF9FAFB),
                                   borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: const Color(0xFFE5E7EB)),
                                 ),
-                              ),
-                            ),
-                          ),
+                                child: Column(
+                                  children: const [
+                                    Icon(
+                                      Icons.event_busy,
+                                      size: 48,
+                                      color: Color(0xFF9CA3AF),
+                                    ),
+                                    SizedBox(height: 12),
+                                    Text(
+                                      "No announcements today",
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Color(0xFF6B7280),
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            return Column(
+                              children: todaysAnnouncements.take(3).map((doc) {
+                                final announcement = doc.data() as Map<String, dynamic>;
+                                final String? imagePath = announcement['image'];
+
+                                return GestureDetector(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => AnnouncementViewPage(
+                                          announcement: announcement,
+                                          docId: doc.id,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: Container(
+                                    margin: const EdgeInsets.only(bottom: 12),
+                                    padding: const EdgeInsets.all(12),
+                                    width: double.infinity,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withOpacity(0.05),
+                                          blurRadius: 4,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        // Image
+                                        if (imagePath != null && imagePath.isNotEmpty)
+                                          ClipRRect(
+                                            borderRadius: BorderRadius.circular(8),
+                                            child: imagePath.startsWith('http')
+                                                ? Image.network(
+                                                    imagePath,
+                                                    width: 60,
+                                                    height: 60,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (context, error, stackTrace) => _buildImageError(),
+                                                  )
+                                                : (imagePath.startsWith('assets')
+                                                    ? Image.asset(
+                                                        imagePath,
+                                                        width: 60,
+                                                        height: 60,
+                                                        fit: BoxFit.cover,
+                                                        errorBuilder: (context, error, stackTrace) => _buildImageError(),
+                                                      )
+                                                    : Image.file(
+                                                        File(imagePath),
+                                                        width: 60,
+                                                        height: 60,
+                                                        fit: BoxFit.cover,
+                                                        errorBuilder: (context, error, stackTrace) => _buildImageError(),
+                                                      )
+                                                  ),
+                                          )
+                                        else
+                                          _buildImageError(),
+                                        const SizedBox(width: 12),
+                                        // Text Content
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                announcement['title'] ?? 'No Title',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Color(0xFF0D1814),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                announcement['description'] ?? '',
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  fontSize: 12,
+                                                  color: Color(0xFF6B7280),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                announcement['time'] ?? '',
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                  color: Color(0xFF9CA3AF),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            );
+                          },
                         ),
                       ),
 
@@ -258,91 +418,22 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
               ),
-
-              // ---------------- BOTTOM NAV ----------------
-              const AppBottomNav(currentIndex: 0),
-
-              // ---------------- HOME INDICATOR ----------------
-              Container(
-                height: 10, // Combined space for indicator and bottom safety
-                alignment: Alignment.center,
-                child: Container(
-                  width: 134, // Standard iOS home indicator width is around 134
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color:
-                        Colors.black, // Home indicator is black in the design
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              ),
-              const SizedBox(
-                height: 8,
-              ), // Padding below the home indicator if needed, but often handled by safe area
             ],
           ),
         ),
       ),
     );
   }
-}
 
-class BottomNavItem extends StatelessWidget {
-  final IconData? icon; // Optional
-  final String? assetPath; // Optional
-  final String label;
-  final bool active;
-  final VoidCallback? onTap;
-
-  const BottomNavItem({
-    super.key,
-    this.icon,
-    this.assetPath,
-    required this.label,
-    this.active = false,
-    this.onTap,
-  }) : assert(
-         icon != null || assetPath != null,
-         'Either icon or assetPath must be provided',
-       );
-
-  @override
-  Widget build(BuildContext context) {
-    Widget displayedIcon;
-
-    if (assetPath != null) {
-      displayedIcon = Image.asset(
-        assetPath!,
-        width: 22,
-        height: 22,
-        color: active ? eNanasLightGreen : const Color(0xFF676767),
-      );
-    } else {
-      displayedIcon = Icon(
-        icon,
-        color: active ? eNanasLightGreen : const Color(0xFF676767),
-        size: 22,
-      );
-    }
-
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          displayedIcon,
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              color: active ? eNanasLightGreen : const Color(0xFF676767),
-              fontSize: 10,
-              fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ],
+  Widget _buildImageError() {
+    return Container(
+      width: 60,
+      height: 60,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(8),
       ),
+      child: const Icon(Icons.article, color: Color(0xFF9CA3AF)),
     );
   }
 }

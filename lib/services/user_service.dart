@@ -98,6 +98,48 @@ class UserService {
     }
   }
 
+  // Update username
+  Future<void> updateUsername(String userId, String oldUsername, String newUsername) async {
+    try {
+      final oldLowercase = oldUsername.toLowerCase();
+      final newLowercase = newUsername.toLowerCase();
+
+      await _firestore.runTransaction((transaction) async {
+        // Check if new username is available
+        final newUsernameDoc = _firestore.collection('usernames').doc(newLowercase);
+        final snapshot = await transaction.get(newUsernameDoc);
+        
+        if (snapshot.exists) {
+          throw Exception('Username is already taken');
+        }
+
+        // Get old username doc to preserve email
+        final oldUsernameDoc = _firestore.collection('usernames').doc(oldLowercase);
+        final oldSnapshot = await transaction.get(oldUsernameDoc);
+        final email = oldSnapshot.exists ? (oldSnapshot.data()?['email'] as String?) : null;
+
+        // Delete old username lookup
+        transaction.delete(oldUsernameDoc);
+
+        // Create new username lookup
+        transaction.set(newUsernameDoc, {
+          'userId': userId,
+          'email': email,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+
+        // Update user profile
+        final userDoc = _firestore.collection('users').doc(userId);
+        transaction.update(userDoc, {
+          'username': newLowercase,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      });
+    } catch (e) {
+      throw Exception('Failed to update username: ${e.toString()}');
+    }
+  }
+
   // Validate username format
   static bool isValidUsername(String username) {
     // Username must be 3-20 characters, alphanumeric + underscore only

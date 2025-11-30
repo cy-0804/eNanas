@@ -9,73 +9,64 @@ const Color eNanasLightGreen = Color(0xFF67B084);
 
 class AppBottomNav extends StatelessWidget {
   final int currentIndex;
+  final ValueChanged<int> onTap;
 
-  const AppBottomNav({super.key, required this.currentIndex});
+  const AppBottomNav({
+    super.key,
+    required this.currentIndex,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 60,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: Colors.black12, width: 0.5),
+    return SafeArea(
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(
+            top: BorderSide(color: Colors.black12, width: 0.5),
+          ),
         ),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _BottomNavItem(
-            assetPath: 'assets/img/home.png',
-            label: "Home",
-            active: currentIndex == 0,
-            onTap: () {
-              if (currentIndex != 0) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => const HomePage()),
-                );
-              }
-            },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              Expanded(
+                child: _BottomNavItem(
+                  assetPath: 'assets/img/home.png',
+                  label: "Home",
+                  active: currentIndex == 0,
+                  onTap: () => onTap(0),
+                ),
+              ),
+              Expanded(
+                child: _BottomNavItem(
+                  assetPath: 'assets/img/announcement.png',
+                  label: "Announce",
+                  active: currentIndex == 1,
+                  onTap: () => onTap(1),
+                ),
+              ),
+              Expanded(
+                child: _BottomNavItem(
+                  assetPath: 'assets/img/farm.png',
+                  label: "Farm",
+                  active: currentIndex == 2,
+                  onTap: () => onTap(2),
+                ),
+              ),
+              Expanded(
+                child: _BottomNavItem(
+                  icon: Icons.settings,
+                  label: "Settings",
+                  active: currentIndex == 3,
+                  onTap: () => onTap(3),
+                ),
+              ),
+            ],
           ),
-          _BottomNavItem(
-            assetPath: 'assets/img/announcement.png',
-            label: "Announcements",
-            active: currentIndex == 1,
-            onTap: () {
-              if (currentIndex != 1) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(
-                      builder: (context) => const AnnouncementPage()),
-                );
-              }
-            },
-          ),
-          _BottomNavItem(
-            assetPath: 'assets/img/farm.png',
-            label: "Farm",
-            active: currentIndex == 2,
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Farm page coming soon!')),
-              );
-            },
-          ),
-          _BottomNavItem(
-            assetPath: 'assets/img/profile.png',
-            label: "Profile",
-            active: currentIndex == 3,
-            onTap: () {
-              if (currentIndex != 3) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (context) => ProfilePage()),
-                );
-              }
-            },
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -83,12 +74,14 @@ class AppBottomNav extends StatelessWidget {
 
 class _BottomNavItem extends StatelessWidget {
   final String? assetPath;
+  final IconData? icon;
   final String label;
   final bool active;
   final VoidCallback? onTap;
 
   const _BottomNavItem({
     this.assetPath,
+    this.icon,
     required this.label,
     this.active = false,
     this.onTap,
@@ -111,10 +104,18 @@ class _BottomNavItem extends StatelessWidget {
                 width: 22,
                 height: 22,
                 color: active ? eNanasLightGreen : const Color(0xFF676767),
+              )
+            else if (icon != null)
+              Icon(
+                icon,
+                size: 22,
+                color: active ? eNanasLightGreen : const Color(0xFF676767),
               ),
             const SizedBox(height: 4),
             Text(
               label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: active ? eNanasLightGreen : const Color(0xFF676767),
                 fontSize: 10,
