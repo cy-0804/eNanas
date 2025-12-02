@@ -161,28 +161,41 @@ class AuthService {
     }
   }
 
-  // Sign in with username and password
+  // Sign in with username/email and password
   Future<UserCredential?> signInWithUsernamePassword(
-    String username,
+    String usernameOrEmail,
     String password,
   ) async {
     try {
-      // Look up email from username
-      final email = await _userService.getEmailByUsername(username);
+      String email;
 
-      if (email == null) {
-        throw Exception(
-          'Username not found. Please check your username or sign up.',
+      // Check if input looks like an email
+      if (usernameOrEmail.contains('@')) {
+        email = usernameOrEmail;
+      } else {
+        // Look up email from username
+        final lookupEmail = await _userService.getEmailByUsername(
+          usernameOrEmail,
         );
+        if (lookupEmail == null) {
+          throw Exception(
+            'Username not found. Please check your username or try your email.',
+          );
+        }
+        email = lookupEmail;
       }
+
+      debugPrint('Attempting login for email: $email');
 
       // Sign in with email and password
       final UserCredential userCredential = await _auth
           .signInWithEmailAndPassword(email: email, password: password);
       return userCredential;
     } on FirebaseAuthException catch (e) {
+      debugPrint('Firebase Auth Error: ${e.code} - ${e.message}');
       throw _handleFirebaseAuthError(e);
     } catch (e) {
+      debugPrint('Login Error: $e');
       throw Exception(e.toString().replaceAll('Exception: ', ''));
     }
   }

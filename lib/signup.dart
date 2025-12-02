@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:enanas/services/auth_service.dart';
 import 'package:enanas/services/user_service.dart';
+import 'package:enanas/main_screen.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -85,7 +86,10 @@ class _SignUpPageState extends State<SignUpPage> {
         );
 
         if (mounted) {
-          // Navigation is handled by StreamBuilder in main.dart
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => const MainScreen()),
+          );
         }
       }
     } catch (e) {

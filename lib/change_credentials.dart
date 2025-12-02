@@ -77,7 +77,7 @@ class _ChangeCredentialsPageState extends State<ChangeCredentialsPage> {
 
       // 2. Update Password if provided
       if (_passwordController.text.isNotEmpty) {
-        await _authService.updatePassword(_passwordController.text);
+        await _authService.updatePassword(_passwordController.text.trim());
       }
 
       success = true;

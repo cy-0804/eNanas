@@ -208,7 +208,7 @@ class _FarmSetup1PageState extends State<FarmSetup1Page> {
                       const SizedBox(height: 16),
 
                       _buildTextField(
-                        label: "Registration ID",
+                        label: "LPNM Registration ID",
                         placeholder: "ex: REG-2023-001",
                         controller: _registrationIdController,
                         validator: (value) {

@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:enanas/signup.dart';
 import 'package:enanas/services/auth_service.dart';
 import 'package:enanas/services/user_service.dart';
+import 'package:enanas/main_screen.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -66,7 +67,10 @@ class _LoginPageState extends State<LoginPage> {
       );
 
       if (userCredential != null && mounted) {
-        // Navigation is handled by StreamBuilder in main.dart
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainScreen()),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -90,7 +94,10 @@ class _LoginPageState extends State<LoginPage> {
       final userCredential = await _authService.signInWithGoogle();
 
       if (userCredential != null && mounted) {
-        // Navigation is handled by StreamBuilder in main.dart
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainScreen()),
+        );
       }
     } catch (e) {
       if (mounted) {
@@ -226,7 +233,7 @@ class _LoginPageState extends State<LoginPage> {
                   enabled: !_isLoading,
                   decoration: const InputDecoration(
                     border: InputBorder.none,
-                    hintText: "Username",
+                    hintText: "Username or Email",
                     hintStyle: TextStyle(
                       color: Color(0xFF0D1814),
                       fontSize: 14,
