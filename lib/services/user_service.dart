@@ -37,7 +37,10 @@ class UserService {
   Future<bool> isUsernameAvailable(String username) async {
     try {
       final lowercaseUsername = username.toLowerCase();
-      final doc = await _firestore.collection('usernames').doc(lowercaseUsername).get();
+      final doc = await _firestore
+          .collection('usernames')
+          .doc(lowercaseUsername)
+          .get();
       return !doc.exists;
     } catch (e) {
       throw Exception('Failed to check username availability: ${e.toString()}');
@@ -48,8 +51,11 @@ class UserService {
   Future<String?> getEmailByUsername(String username) async {
     try {
       final lowercaseUsername = username.toLowerCase();
-      final doc = await _firestore.collection('usernames').doc(lowercaseUsername).get();
-      
+      final doc = await _firestore
+          .collection('usernames')
+          .doc(lowercaseUsername)
+          .get();
+
       if (doc.exists) {
         return doc.data()?['email'] as String?;
       }
@@ -63,7 +69,7 @@ class UserService {
   Future<Map<String, dynamic>?> getUserProfile(String userId) async {
     try {
       final doc = await _firestore.collection('users').doc(userId).get();
-      
+
       if (doc.exists) {
         return doc.data();
       }
@@ -74,10 +80,14 @@ class UserService {
   }
 
   // Update user profile
-  Future<void> updateUserProfile(String userId, Map<String, dynamic> data) async {
+  Future<void> updateUserProfile(
+    String userId,
+    Map<String, dynamic> data,
+  ) async {
     try {
-      data['updatedAt'] = FieldValue.serverTimestamp();
-      await _firestore.collection('users').doc(userId).update(data);
+      final Map<String, dynamic> updateData = Map<String, dynamic>.from(data);
+      updateData['updatedAt'] = FieldValue.serverTimestamp();
+      await _firestore.collection('users').doc(userId).update(updateData);
     } catch (e) {
       throw Exception('Failed to update user profile: ${e.toString()}');
     }
@@ -87,10 +97,10 @@ class UserService {
   Future<void> deleteUserProfile(String userId, String username) async {
     try {
       final lowercaseUsername = username.toLowerCase();
-      
+
       // Delete user profile
       await _firestore.collection('users').doc(userId).delete();
-      
+
       // Delete username lookup
       await _firestore.collection('usernames').doc(lowercaseUsername).delete();
     } catch (e) {
@@ -99,24 +109,34 @@ class UserService {
   }
 
   // Update username
-  Future<void> updateUsername(String userId, String oldUsername, String newUsername) async {
+  Future<void> updateUsername(
+    String userId,
+    String oldUsername,
+    String newUsername,
+  ) async {
     try {
       final oldLowercase = oldUsername.toLowerCase();
       final newLowercase = newUsername.toLowerCase();
 
       await _firestore.runTransaction((transaction) async {
         // Check if new username is available
-        final newUsernameDoc = _firestore.collection('usernames').doc(newLowercase);
+        final newUsernameDoc = _firestore
+            .collection('usernames')
+            .doc(newLowercase);
         final snapshot = await transaction.get(newUsernameDoc);
-        
+
         if (snapshot.exists) {
           throw Exception('Username is already taken');
         }
 
         // Get old username doc to preserve email
-        final oldUsernameDoc = _firestore.collection('usernames').doc(oldLowercase);
+        final oldUsernameDoc = _firestore
+            .collection('usernames')
+            .doc(oldLowercase);
         final oldSnapshot = await transaction.get(oldUsernameDoc);
-        final email = oldSnapshot.exists ? (oldSnapshot.data()?['email'] as String?) : null;
+        final email = oldSnapshot.exists
+            ? (oldSnapshot.data()?['email'] as String?)
+            : null;
 
         // Delete old username lookup
         transaction.delete(oldUsernameDoc);

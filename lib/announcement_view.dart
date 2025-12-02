@@ -1,37 +1,38 @@
 import 'package:flutter/material.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:enanas/services/firestore_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'dart:io';
+import 'package:enanas/profile.dart';
+import 'package:enanas/services/user_service.dart';
+import 'package:enanas/widgets/time_ago.dart';
 
 class AnnouncementViewPage extends StatefulWidget {
   final Map<String, dynamic> announcement;
   final String? docId;
 
-  const AnnouncementViewPage({super.key, required this.announcement, this.docId});
+  const AnnouncementViewPage({
+    super.key,
+    required this.announcement,
+    this.docId,
+  });
 
   @override
   State<AnnouncementViewPage> createState() => _AnnouncementViewPageState();
 }
 
 class _AnnouncementViewPageState extends State<AnnouncementViewPage> {
-  late bool isLiked;
-  late int likes;
   final FirestoreService _firestoreService = FirestoreService();
+  Future<Map<String, dynamic>?>? _profileFuture;
 
   @override
   void initState() {
     super.initState();
-    isLiked = widget.announcement['isLiked'] ?? false;
-    // Handle both String and int for backward compatibility/safety
-    var likesData = widget.announcement['likes'];
-    if (likesData is String) {
-      if (likesData.contains('k')) {
-         likes = (double.parse(likesData.replaceAll('k', '')) * 1000).toInt();
-      } else {
-         likes = int.tryParse(likesData) ?? 0;
-      }
-    } else {
-      likes = likesData ?? 0;
+
+    if (widget.announcement['userId'] != null) {
+      _profileFuture = UserService().getUserProfile(
+        widget.announcement['userId'],
+      );
     }
   }
 
@@ -57,10 +58,61 @@ class _AnnouncementViewPageState extends State<AnnouncementViewPage> {
           ),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.more_vert, color: Colors.black),
-            onPressed: () {},
-          ),
+          // Show delete button only if current user is the owner
+          if (widget.announcement['userId'] ==
+              FirebaseAuth.instance.currentUser?.uid)
+            IconButton(
+              icon: const Icon(Icons.delete, color: Colors.red),
+              onPressed: () async {
+                // Confirm deletion
+                final confirm = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Delete Announcement'),
+                    content: const Text(
+                      'Are you sure you want to delete this announcement?',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.pop(context, true),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.red,
+                        ),
+                        child: const Text('Delete'),
+                      ),
+                    ],
+                  ),
+                );
+
+                if (confirm == true &&
+                    widget.docId != null &&
+                    context.mounted) {
+                  try {
+                    await _firestoreService.deleteAnnouncement(widget.docId!);
+                    if (context.mounted) {
+                      Navigator.pop(context); // Return to previous screen
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Announcement deleted successfully'),
+                        ),
+                      );
+                    }
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('Error deleting announcement: $e'),
+                        ),
+                      );
+                    }
+                  }
+                }
+              },
+            ),
         ],
       ),
       body: SingleChildScrollView(
@@ -68,56 +120,163 @@ class _AnnouncementViewPageState extends State<AnnouncementViewPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // User Header
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: const Color(0xFFE5E7EB),
-                  backgroundImage: widget.announcement['userImage'] != null
-                      ? (widget.announcement['userImage'].startsWith('http')
-                          ? NetworkImage(widget.announcement['userImage'])
-                          : AssetImage(widget.announcement['userImage']) as ImageProvider)
-                      : null,
-                  child: widget.announcement['userImage'] == null
-                      ? const Icon(Icons.person, color: Color(0xFF9CA3AF))
-                      : null,
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.announcement['userName'] ?? 'Unknown User',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF0D1814),
+            FutureBuilder<Map<String, dynamic>?>(
+              future: _profileFuture,
+              builder: (context, snapshot) {
+                final profileData = snapshot.data;
+                final String userName =
+                    profileData?['displayName'] ??
+                    widget.announcement['userName'] ??
+                    'Unknown User';
+                final String? userImage =
+                    profileData?['profileImage'] ??
+                    widget.announcement['userImage'];
+                final String? shopName = profileData?['shopName'];
+                final String? contactNumber = profileData?['contactNumber'];
+
+                return GestureDetector(
+                  onTap: () {
+                    if (widget.announcement['userId'] != null) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ProfilePage(
+                            userId: widget.announcement['userId'],
+                          ),
+                        ),
+                      );
+                    }
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor: const Color(0xFFE5E7EB),
+                            backgroundImage: userImage != null
+                                ? (userImage.startsWith('http')
+                                      ? NetworkImage(userImage)
+                                      : AssetImage(userImage) as ImageProvider)
+                                : null,
+                            child: userImage == null
+                                ? const Icon(
+                                    Icons.person,
+                                    color: Color(0xFF9CA3AF),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                userName,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF0D1814),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              TimeAgo(
+                                timestamp:
+                                    widget.announcement['dateTime'] ??
+                                    widget.announcement['time'],
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Color(0xFF6B7280),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      widget.announcement['time'] ?? 'Just now',
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: Color(0xFF6B7280),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                      if (shopName != null && shopName.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.store,
+                              size: 16,
+                              color: Color(0xFF6B7280),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              shopName,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF4B5563),
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (contactNumber != null &&
+                          contactNumber.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.phone,
+                              size: 16,
+                              color: Color(0xFF6B7280),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              contactNumber,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Color(0xFF4B5563),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                );
+              },
             ),
 
             const SizedBox(height: 20),
 
-            // Title
-            Text(
-              widget.announcement['title'] ?? 'No Title',
-              style: const TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF0D1814),
-              ),
+            // Title and Category
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    widget.announcement['title'] ?? 'No Title',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF0D1814),
+                    ),
+                  ),
+                ),
+                if (widget.announcement['category'] != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE5E7EB),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      widget.announcement['category'],
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xFF4B5563),
+                      ),
+                    ),
+                  ),
+              ],
             ),
 
             const SizedBox(height: 16),
@@ -131,25 +290,28 @@ class _AnnouncementViewPageState extends State<AnnouncementViewPage> {
                         imagePath,
                         width: double.infinity,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => _buildImageError(),
+                        errorBuilder: (context, error, stackTrace) =>
+                            _buildImageError(),
                       )
                     : (imagePath.startsWith('assets')
-                        ? Image.asset(
-                            imagePath,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => _buildImageError(),
-                          )
-                        : Image.file(
-                            File(imagePath),
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) => _buildImageError(),
-                          )
-                      ),
+                          ? Image.asset(
+                              imagePath,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildImageError(),
+                            )
+                          : Image.file(
+                              File(imagePath),
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  _buildImageError(),
+                            )),
               ),
 
-            if (imagePath != null && imagePath.isNotEmpty) const SizedBox(height: 20),
+            if (imagePath != null && imagePath.isNotEmpty)
+              const SizedBox(height: 20),
 
             // Description
             Text(
@@ -161,63 +323,6 @@ class _AnnouncementViewPageState extends State<AnnouncementViewPage> {
               ),
             ),
 
-            const SizedBox(height: 24),
-
-            // Interaction Buttons
-            Row(
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    // Store current state before local update for Firestore call
-                    final bool wasLiked = isLiked;
-                    final int currentLikes = likes;
-
-                    setState(() {
-                      if (isLiked) {
-                        likes--;
-                        isLiked = false;
-                      } else {
-                        likes++;
-                        isLiked = true;
-                      }
-                    });
-
-                    if (widget.docId != null) {
-                      // Call Firestore service with the state *before* the local flip
-                      _firestoreService.toggleLike(widget.docId!, wasLiked, currentLikes);
-                    }
-                  },
-                  child: Row(
-                    children: [
-                      Icon(
-                        isLiked ? Icons.favorite : Icons.favorite_border,
-                        size: 24,
-                        color: isLiked ? Colors.red : const Color(0xFF6B7280),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        likes > 1000 ? '${(likes / 1000).toStringAsFixed(1)}k' : likes.toString(),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Color(0xFF6B7280),
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 24),
-                GestureDetector(
-                  onTap: () {
-                    Share.share(
-                      'Check out this announcement: ${widget.announcement['title']}\n\n${widget.announcement['description']}',
-                    );
-                  },
-                  child: const Icon(Icons.share_outlined, size: 24, color: Color(0xFF6B7280)),
-                ),
-              ],
-            ),
-            
             const SizedBox(height: 40),
           ],
         ),
@@ -229,12 +334,8 @@ class _AnnouncementViewPageState extends State<AnnouncementViewPage> {
     return Container(
       width: double.infinity,
       height: 200,
-      color: const Color(0xFFF3F4F6),
-      child: const Icon(
-        Icons.image,
-        size: 48,
-        color: Color(0xFF9CA3AF),
-      ),
+      color: Colors.grey[200],
+      child: const Icon(Icons.broken_image, color: Colors.grey, size: 50),
     );
   }
 }

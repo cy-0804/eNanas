@@ -1,7 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:enanas/services/firestore_service.dart';
+import 'package:enanas/services/auth_service.dart';
 
 class AnnouncementUploadPage extends StatefulWidget {
   const AnnouncementUploadPage({super.key});
@@ -26,12 +29,32 @@ class _AnnouncementUploadPageState extends State<AnnouncementUploadPage> {
     super.dispose();
   }
 
+  bool _isPickingImage = false;
+
   Future<void> _pickImage() async {
-    final XFile? pickedFile = await _picker.pickImage(source: ImageSource.gallery);
-    if (pickedFile != null) {
-      setState(() {
-        _imageFile = File(pickedFile.path);
-      });
+    if (_isPickingImage) return;
+
+    setState(() {
+      _isPickingImage = true;
+    });
+
+    try {
+      final XFile? pickedFile = await _picker.pickImage(
+        source: ImageSource.gallery,
+      );
+      if (pickedFile != null) {
+        setState(() {
+          _imageFile = File(pickedFile.path);
+        });
+      }
+    } catch (e) {
+      debugPrint('Error picking image: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isPickingImage = false;
+        });
+      }
     }
   }
 
@@ -72,9 +95,7 @@ class _AnnouncementUploadPageState extends State<AnnouncementUploadPage> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: const Color(0xFF9CA3AF),
-                        ),
+                        border: Border.all(color: const Color(0xFF9CA3AF)),
                       ),
                       child: _imageFile != null
                           ? ClipRRect(
@@ -88,9 +109,10 @@ class _AnnouncementUploadPageState extends State<AnnouncementUploadPage> {
                             )
                           : CustomPaint(
                               painter: DashedRectPainter(
-                                  color: const Color(0xFF6B7280),
-                                  strokeWidth: 1.5,
-                                  gap: 5.0),
+                                color: const Color(0xFF6B7280),
+                                strokeWidth: 1.5,
+                                gap: 5.0,
+                              ),
                               child: Center(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -134,7 +156,9 @@ class _AnnouncementUploadPageState extends State<AnnouncementUploadPage> {
                       hintText: 'Title',
                       hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                         borderSide: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -217,9 +241,12 @@ class _AnnouncementUploadPageState extends State<AnnouncementUploadPage> {
                     height: 48,
                     child: ElevatedButton(
                       onPressed: () async {
-                        if (_titleController.text.isEmpty || _descriptionController.text.isEmpty) {
+                        if (_titleController.text.isEmpty ||
+                            _descriptionController.text.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please fill in all fields')),
+                            const SnackBar(
+                              content: Text('Please fill in all fields'),
+                            ),
                           );
                           return;
                         }
@@ -228,20 +255,73 @@ class _AnnouncementUploadPageState extends State<AnnouncementUploadPage> {
                         showDialog(
                           context: context,
                           barrierDismissible: false,
-                          builder: (context) => const Center(child: CircularProgressIndicator()),
+                          builder: (context) =>
+                              const Center(child: CircularProgressIndicator()),
                         );
 
+                        final user = FirebaseAuth.instance.currentUser;
+                        if (user == null) {
+                          if (context.mounted) {
+                            Navigator.pop(context); // Pop loading dialog
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('You must be logged in to post.'),
+                              ),
+                            );
+                          }
+                          return;
+                        }
+
+                        // Ensure user profile exists in Firestore (lazy creation)
+                        await AuthService().ensureUserProfileExists(user);
+
                         try {
+                          String? imageUrl;
+                          if (_imageFile != null) {
+                            final fileName =
+                                'announcements/${DateTime.now().millisecondsSinceEpoch}.jpg';
+                            final storageRef = FirebaseStorage.instance
+                                .ref()
+                                .child(fileName);
+
+                            debugPrint('Starting upload to: $fileName');
+
+                            final uploadTask = storageRef.putFile(_imageFile!);
+
+                            try {
+                              final snapshot = await uploadTask;
+                              if (snapshot.state == TaskState.success) {
+                                debugPrint('Upload success, getting URL...');
+                                imageUrl = await storageRef.getDownloadURL();
+                                debugPrint('Got URL: $imageUrl');
+                              } else {
+                                debugPrint(
+                                  'Upload failed with state: ${snapshot.state}',
+                                );
+                                throw Exception(
+                                  'Upload failed with state: ${snapshot.state}',
+                                );
+                              }
+                            } catch (e) {
+                              debugPrint('Upload error details: $e');
+                              throw Exception('Failed to upload image: $e');
+                            }
+                          }
+
                           await FirestoreService().addAnnouncement({
-                            'userName': 'Melissa Peters', // Current user (hardcoded for now)
-                            'userImage': 'https://ui-avatars.com/api/?name=Melissa+Peters&background=0D8ABC&color=fff',
+                            'userId': user
+                                .uid, // Required for security rules and delete functionality
+                            'userName': user.displayName ?? 'Anonymous',
+                            'userImage':
+                                user.photoURL ??
+                                'https://ui-avatars.com/api/?name=${user.displayName ?? 'User'}&background=0D8ABC&color=fff',
                             'time': 'Just now',
                             'dateTime': DateTime.now(),
                             'title': _titleController.text,
-                            'image': _imageFile?.path, // Saving local path for now
+                            'image': imageUrl,
                             'description': _descriptionController.text,
                             'category': selectedCategory ?? 'General',
-                            'likes': 0, // Int 0
+                            'likes': 0,
                             'isLiked': false,
                           });
 
@@ -290,8 +370,11 @@ class DashedRectPainter extends CustomPainter {
   final Color color;
   final double gap;
 
-  DashedRectPainter(
-      {this.strokeWidth = 1.0, this.color = Colors.black, this.gap = 5.0});
+  DashedRectPainter({
+    this.strokeWidth = 1.0,
+    this.color = Colors.black,
+    this.gap = 5.0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -309,17 +392,9 @@ class DashedRectPainter extends CustomPainter {
       gap: gap,
     );
 
-    Path _rightPath = getDashedPath(
-      a: Point(x, 0),
-      b: Point(x, y),
-      gap: gap,
-    );
+    Path _rightPath = getDashedPath(a: Point(x, 0), b: Point(x, y), gap: gap);
 
-    Path _bottomPath = getDashedPath(
-      a: Point(0, y),
-      b: Point(x, y),
-      gap: gap,
-    );
+    Path _bottomPath = getDashedPath(a: Point(0, y), b: Point(x, y), gap: gap);
 
     Path _leftPath = getDashedPath(
       a: const Point(0, 0),

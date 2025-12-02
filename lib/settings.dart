@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:enanas/profile.dart';
 import 'package:enanas/login.dart';
 import 'package:enanas/services/auth_service.dart';
-import 'package:enanas/edit_profile.dart';
+
+import 'package:enanas/change_credentials.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -42,7 +43,9 @@ class SettingsPage extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const EditProfilePage()),
+                MaterialPageRoute(
+                  builder: (context) => const ChangeCredentialsPage(),
+                ),
               );
             },
           ),
@@ -75,7 +78,8 @@ class SettingsPage extends StatelessWidget {
                             Navigator.pushAndRemoveUntil(
                               context,
                               MaterialPageRoute(
-                                  builder: (context) => const LoginPage()),
+                                builder: (context) => const LoginPage(),
+                              ),
                               (route) => false,
                             );
                           }
@@ -87,7 +91,10 @@ class SettingsPage extends StatelessWidget {
                           }
                         }
                       },
-                      child: const Text('Log Out', style: TextStyle(color: Colors.red)),
+                      child: const Text(
+                        'Log Out',
+                        style: TextStyle(color: Colors.red),
+                      ),
                     ),
                   ],
                 ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:enanas/signup.dart';
 import 'package:enanas/services/auth_service.dart';
-import 'package:enanas/main_screen.dart';
+import 'package:enanas/services/user_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -16,6 +16,7 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _isPasswordVisible = false;
 
   @override
   void dispose() {
@@ -59,13 +60,13 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      final userCredential = await _authService.signInWithUsernamePassword(username, password);
+      final userCredential = await _authService.signInWithUsernamePassword(
+        username,
+        password,
+      );
 
       if (userCredential != null && mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MainScreen()),
-        );
+        // Navigation is handled by StreamBuilder in main.dart
       }
     } catch (e) {
       if (mounted) {
@@ -89,10 +90,7 @@ class _LoginPageState extends State<LoginPage> {
       final userCredential = await _authService.signInWithGoogle();
 
       if (userCredential != null && mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const MainScreen()),
-        );
+        // Navigation is handled by StreamBuilder in main.dart
       }
     } catch (e) {
       if (mounted) {
@@ -105,6 +103,84 @@ class _LoginPageState extends State<LoginPage> {
         });
       }
     }
+  }
+
+  Future<void> _handleForgotPassword() async {
+    final TextEditingController inputController = TextEditingController();
+    final UserService userService = UserService();
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Reset Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Enter your Username or Email to reset password.'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: inputController,
+              decoration: const InputDecoration(
+                hintText: 'Username or Email',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () async {
+              final input = inputController.text.trim();
+              if (input.isEmpty) return;
+
+              Navigator.pop(dialogContext); // Close dialog
+              setState(() => _isLoading = true);
+
+              try {
+                String emailToSend = input;
+
+                // Check if input is a username (no @ symbol)
+                if (!input.contains('@')) {
+                  final email = await userService.getEmailByUsername(input);
+                  if (email == null) {
+                    throw Exception(
+                      'Username not found. Please check your username.',
+                    );
+                  }
+                  emailToSend = email;
+                }
+
+                await _authService.sendPasswordResetEmail(emailToSend);
+
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Password reset email sent to $emailToSend',
+                      ),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  _showErrorDialog(e.toString().replaceAll('Exception: ', ''));
+                }
+              } finally {
+                if (mounted) {
+                  setState(() => _isLoading = false);
+                }
+              }
+            },
+            child: const Text('Send Email'),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -175,14 +251,48 @@ class _LoginPageState extends State<LoginPage> {
                 child: TextField(
                   controller: _passwordController,
                   enabled: !_isLoading,
-                  obscureText: true,
-                  decoration: const InputDecoration(
+                  obscureText: !_isPasswordVisible,
+                  decoration: InputDecoration(
                     border: InputBorder.none,
                     hintText: "Password",
-                    hintStyle: TextStyle(
+                    hintStyle: const TextStyle(
                       color: Color(0xFF0D1814),
                       fontSize: 14,
                       fontWeight: FontWeight.w400,
+                    ),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _isPasswordVisible
+                            ? Icons.visibility
+                            : Icons.visibility_off,
+                        color: const Color(0xFF0D1814),
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _isPasswordVisible = !_isPasswordVisible;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            // Forgot Password
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 40),
+                child: GestureDetector(
+                  onTap: _handleForgotPassword,
+                  child: const Text(
+                    "Forgot Password?",
+                    style: TextStyle(
+                      color: Color(0xFF426F62),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -199,10 +309,7 @@ class _LoginPageState extends State<LoginPage> {
                 gradient: const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color(0xFFA0BAAF),
-                    Color(0xFF426F62),
-                  ],
+                  colors: [Color(0xFFA0BAAF), Color(0xFF426F62)],
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -224,7 +331,9 @@ class _LoginPageState extends State<LoginPage> {
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           )
                         : const Text(
@@ -254,13 +363,6 @@ class _LoginPageState extends State<LoginPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _buildSocialBtn(
-                  'assets/img/apple.png',
-                  () {
-                    print("Apple Tapped");
-                  },
-                ),
-                const SizedBox(width: 10),
-                _buildSocialBtn(
                   'assets/img/google.png',
                   _isLoading ? null : _handleGoogleSignIn,
                 ),
@@ -274,10 +376,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   const TextSpan(
                     text: "Don't have an account?  ",
-                    style: TextStyle(
-                      color: Color(0xFF0D1814),
-                      fontSize: 14,
-                    ),
+                    style: TextStyle(color: Color(0xFF0D1814), fontSize: 14),
                   ),
                   TextSpan(
                     text: "Sign up",
@@ -327,10 +426,7 @@ class _LoginPageState extends State<LoginPage> {
                   strokeWidth: 2,
                   valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF427662)),
                 )
-              : Image.asset(
-                  assetPath,
-                  fit: BoxFit.contain,
-                ),
+              : Image.asset(assetPath, fit: BoxFit.contain),
         ),
       ),
     );

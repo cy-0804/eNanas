@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:enanas/services/auth_service.dart';
 import 'package:enanas/services/user_service.dart';
-import 'package:enanas/home_page.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -72,7 +71,10 @@ class _SignUpPageState extends State<SignUpPage> {
 
     try {
       // Create auth account (skip username check since database is fresh)
-      final userCredential = await _authService.createUserWithEmailPassword(email, password);
+      final userCredential = await _authService.createUserWithEmailPassword(
+        email,
+        password,
+      );
 
       if (userCredential != null && userCredential.user != null) {
         // Create user profile in Firestore
@@ -83,10 +85,7 @@ class _SignUpPageState extends State<SignUpPage> {
         );
 
         if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const HomePage()),
-          );
+          // Navigation is handled by StreamBuilder in main.dart
         }
       }
     } catch (e) {
@@ -115,7 +114,10 @@ class _SignUpPageState extends State<SignUpPage> {
       body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 20.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 20.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
@@ -166,7 +168,10 @@ class _SignUpPageState extends State<SignUpPage> {
                         onTap: () => Navigator.pop(context),
                         child: const Padding(
                           padding: EdgeInsets.all(8.0),
-                          child: Icon(Icons.arrow_back, color: Color(0xFF0D1814)),
+                          child: Icon(
+                            Icons.arrow_back,
+                            color: Color(0xFF0D1814),
+                          ),
                         ),
                       ),
                     ),
@@ -176,12 +181,17 @@ class _SignUpPageState extends State<SignUpPage> {
 
                 _buildTextField("Username", controller: _usernameController),
                 const SizedBox(height: 12),
-                _buildTextField("Email Address",
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress),
+                _buildTextField(
+                  "Email Address",
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                ),
                 const SizedBox(height: 12),
-                _buildTextField("Password (6+ Characters)",
-                    controller: _passwordController, isPassword: true),
+                _buildTextField(
+                  "Password (6+ Characters)",
+                  controller: _passwordController,
+                  isPassword: true,
+                ),
 
                 const SizedBox(height: 24),
 
@@ -215,8 +225,9 @@ class _SignUpPageState extends State<SignUpPage> {
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  valueColor:
-                                      AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
                                 ),
                               )
                             : const Text(
@@ -244,8 +255,6 @@ class _SignUpPageState extends State<SignUpPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _buildSocialBtn('assets/img/apple.png', borderColor),
-                    const SizedBox(width: 16),
                     _buildSocialBtn('assets/img/google.png', borderColor),
                   ],
                 ),
@@ -282,10 +291,12 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  Widget _buildTextField(String placeholder,
-      {bool isPassword = false,
-      TextInputType keyboardType = TextInputType.text,
-      TextEditingController? controller}) {
+  Widget _buildTextField(
+    String placeholder, {
+    bool isPassword = false,
+    TextInputType keyboardType = TextInputType.text,
+    TextEditingController? controller,
+  }) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -306,8 +317,10 @@ class _SignUpPageState extends State<SignUpPage> {
             fontWeight: FontWeight.w400,
           ),
           border: InputBorder.none,
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 14,
+          ),
           isDense: true,
         ),
       ),

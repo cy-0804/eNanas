@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:enanas/services/auth_service.dart';
-import 'package:enanas/services/user_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:enanas/services/user_service.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'dart:io';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -11,16 +13,39 @@ class EditProfilePage extends StatefulWidget {
 }
 
 class _EditProfilePageState extends State<EditProfilePage> {
-  final AuthService _authService = AuthService();
   final UserService _userService = UserService();
   final _formKey = GlobalKey<FormState>();
-
-  final TextEditingController _usernameController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmPasswordController = TextEditingController();
-
   bool _isLoading = false;
-  String? _currentUsername;
+  File? _imageFile;
+  String? _currentImageUrl;
+
+  // Controllers
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _idNumberController = TextEditingController();
+  final _contactNumberController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _postcodeController = TextEditingController();
+  final _shopNameController = TextEditingController();
+  final _shopAddressController = TextEditingController();
+  final _shopPostcodeController = TextEditingController();
+  final _instagramController = TextEditingController();
+  final _facebookController = TextEditingController();
+  final _tiktokController = TextEditingController();
+
+  String? _selectedState;
+  String? _selectedCity;
+  String? _selectedShopState;
+  String? _selectedShopCity;
+
+  // Mock data for dropdowns
+  final List<String> _states = ['Melaka', 'Selangor', 'Johor', 'Penang'];
+  final List<String> _cities = [
+    'Ayer Keroh',
+    'Melaka City',
+    'Jasin',
+    'Alor Gajah',
+  ];
 
   @override
   void initState() {
@@ -29,52 +54,106 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Future<void> _loadUserData() async {
-    final user = _authService.currentUser;
-    if (user != null) {
-      final profile = await _userService.getUserProfile(user.uid);
-      if (profile != null && mounted) {
-        setState(() {
-          _currentUsername = profile['username'];
-          _usernameController.text = _currentUsername ?? '';
-        });
+    setState(() => _isLoading = true);
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final data = await _userService.getUserProfile(user.uid);
+        if (data != null && mounted) {
+          setState(() {
+            _firstNameController.text = data['firstName'] ?? '';
+            _lastNameController.text = data['lastName'] ?? '';
+            _idNumberController.text = data['idNumber'] ?? '';
+            _contactNumberController.text = data['contactNumber'] ?? '';
+            _addressController.text = data['address'] ?? '';
+            _postcodeController.text = data['postcode'] ?? '';
+            _shopNameController.text = data['shopName'] ?? '';
+            _shopAddressController.text = data['shopAddress'] ?? '';
+            _shopPostcodeController.text = data['shopPostcode'] ?? '';
+            _instagramController.text = data['instagram'] ?? '';
+            _facebookController.text = data['facebook'] ?? '';
+            _tiktokController.text = data['tiktok'] ?? '';
+
+            _selectedState = data['state'];
+            _selectedCity = data['city'];
+            _selectedShopState = data['shopState'];
+            _selectedShopCity = data['shopCity'];
+            _currentImageUrl = data['profileImage'];
+          });
+        }
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error loading profile: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  @override
-  void dispose() {
-    _usernameController.dispose();
-    _passwordController.dispose();
-    _confirmPasswordController.dispose();
-    super.dispose();
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+
+    if (pickedFile != null) {
+      setState(() {
+        _imageFile = File(pickedFile.path);
+      });
+    }
   }
 
-  Future<void> _saveChanges() async {
+  Future<String?> _uploadImage(String userId) async {
+    if (_imageFile == null) return _currentImageUrl;
+
+    try {
+      final storageRef = FirebaseStorage.instance
+          .ref()
+          .child('profile_images')
+          .child('$userId.jpg');
+
+      await storageRef.putFile(_imageFile!);
+      return await storageRef.getDownloadURL();
+    } catch (e) {
+      throw Exception('Failed to upload image: $e');
+    }
+  }
+
+  Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     try {
-      final user = _authService.currentUser;
+      final user = FirebaseAuth.instance.currentUser;
       if (user == null) throw Exception('User not logged in');
 
-      // Update Username
-      if (_usernameController.text != _currentUsername) {
-        final newUsername = _usernameController.text.trim();
-        final isAvailable = await _userService.isUsernameAvailable(newUsername);
-        
-        if (!isAvailable) {
-          throw Exception('Username is already taken');
-        }
+      final imageUrl = await _uploadImage(user.uid);
 
-        await _userService.updateUsername(user.uid, _currentUsername!, newUsername);
-        setState(() => _currentUsername = newUsername);
-      }
+      final data = {
+        'firstName': _firstNameController.text.trim(),
+        'lastName': _lastNameController.text.trim(),
+        'displayName':
+            '${_firstNameController.text.trim()} ${_lastNameController.text.trim()}',
+        'idNumber': _idNumberController.text.trim(),
+        'contactNumber': _contactNumberController.text.trim(),
+        'address': _addressController.text.trim(),
+        'state': _selectedState,
+        'city': _selectedCity,
+        'postcode': _postcodeController.text.trim(),
+        'shopName': _shopNameController.text.trim(),
+        'shopAddress': _shopAddressController.text.trim(),
+        'shopState': _selectedShopState,
+        'shopCity': _selectedShopCity,
+        'shopPostcode': _shopPostcodeController.text.trim(),
+        'instagram': _instagramController.text.trim(),
+        'facebook': _facebookController.text.trim(),
+        'tiktok': _tiktokController.text.trim(),
+        'profileImage': imageUrl,
+      };
 
-      // Update Password
-      if (_passwordController.text.isNotEmpty) {
-        await user.updatePassword(_passwordController.text);
-      }
+      await _userService.updateUserProfile(user.uid, data);
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -84,9 +163,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString().replaceAll('Exception: ', '')}')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error updating profile: $e')));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -97,112 +176,293 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Edit Username/Password',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Username',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _usernameController,
-                decoration: InputDecoration(
-                  hintText: 'Enter new username',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                validator: (value) {
-                  if (value == null || value.isEmpty) {
-                    return 'Please enter a username';
-                  }
-                  if (value.length < 3) {
-                    return 'Username must be at least 3 characters';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                'New Password',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _passwordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: 'Enter new password (leave empty to keep current)',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                validator: (value) {
-                  if (value != null && value.isNotEmpty && value.length < 6) {
-                    return 'Password must be at least 6 characters';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 16),
-              const Text(
-                'Confirm New Password',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _confirmPasswordController,
-                obscureText: true,
-                decoration: InputDecoration(
-                  hintText: 'Confirm new password',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-                validator: (value) {
-                  if (_passwordController.text.isNotEmpty && value != _passwordController.text) {
-                    return 'Passwords do not match';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 48,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _saveChanges,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF427662),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
+      body: SafeArea(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
                   ),
-                  child: _isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Save Changes',
-                          style: TextStyle(
+                  child: Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Back Button
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
                             color: Colors.white,
-                            fontSize: 16,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: Colors.grey.shade300,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.arrow_back,
+                              color: Colors.black,
+                            ),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        // Page Title
+                        const Center(
+                          child: Text(
+                            "Edit Profile",
+                            style: TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+
+                        // Profile Image
+                        Center(
+                          child: Stack(
+                            children: [
+                              ClipOval(
+                                child: _imageFile != null
+                                    ? Image.file(
+                                        _imageFile!,
+                                        width: 120,
+                                        height: 120,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : (_currentImageUrl != null &&
+                                              _currentImageUrl!.isNotEmpty
+                                          ? Image.network(
+                                              _currentImageUrl!,
+                                              width: 120,
+                                              height: 120,
+                                              fit: BoxFit.cover,
+                                              errorBuilder:
+                                                  (
+                                                    context,
+                                                    error,
+                                                    stackTrace,
+                                                  ) => Container(
+                                                    width: 120,
+                                                    height: 120,
+                                                    color: Colors.grey[300],
+                                                    child: const Icon(
+                                                      Icons.person,
+                                                      size: 60,
+                                                    ),
+                                                  ),
+                                            )
+                                          : Container(
+                                              width: 120,
+                                              height: 120,
+                                              color: Colors.grey[300],
+                                              child: const Icon(
+                                                Icons.person,
+                                                size: 60,
+                                              ),
+                                            )),
+                              ),
+
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: GestureDetector(
+                                  onTap: _pickImage,
+                                  child: Container(
+                                    width: 36,
+                                    height: 36,
+                                    decoration: const BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Center(
+                                      child: Container(
+                                        width: 28,
+                                        height: 28,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFFF5C857),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.edit,
+                                          color: Colors.white,
+                                          size: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        const SizedBox(height: 32),
+
+                        // Section: Entrepreneur Biodata
+                        const Text(
+                          "Entrepreneur Biodata",
+                          style: TextStyle(
+                            fontSize: 20,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
+                        const SizedBox(height: 12),
+                        _textField("First Name", _firstNameController),
+                        _textField("Last Name", _lastNameController),
+                        _textField(
+                          "Identification Number",
+                          _idNumberController,
+                        ),
+                        _textField("Contact Number", _contactNumberController),
+                        _textField("Address", _addressController),
+                        _dropdown(
+                          "Choose State",
+                          _states,
+                          _selectedState,
+                          (val) => setState(() => _selectedState = val),
+                        ),
+                        _dropdown(
+                          "Choose City",
+                          _cities,
+                          _selectedCity,
+                          (val) => setState(() => _selectedCity = val),
+                        ),
+                        _textField("Postcode", _postcodeController),
+
+                        const SizedBox(height: 32),
+
+                        // Section: Shop Information
+                        const Text(
+                          "Shop Information",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _textField("Shop Name", _shopNameController),
+                        _textField("Shop Address", _shopAddressController),
+                        _dropdown(
+                          "Choose State",
+                          _states,
+                          _selectedShopState,
+                          (val) => setState(() => _selectedShopState = val),
+                        ),
+                        _dropdown(
+                          "Choose City",
+                          _cities,
+                          _selectedShopCity,
+                          (val) => setState(() => _selectedShopCity = val),
+                        ),
+                        _textField("Postcode", _shopPostcodeController),
+
+                        const SizedBox(height: 32),
+
+                        // Section: Social Media
+                        const Text(
+                          "Social Media",
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _textField("Instagram link", _instagramController),
+                        _textField("Facebook link", _facebookController),
+                        _textField("Tiktok link", _tiktokController),
+
+                        const SizedBox(height: 24),
+
+                        // Save Button
+                        SizedBox(
+                          width: double.infinity,
+                          height: 55,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF427662),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                            onPressed: _saveProfile,
+                            child: const Text(
+                              "Save",
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ],
+      ),
+    );
+  }
+
+  Widget _textField(String label, TextEditingController controller) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextFormField(
+        controller: controller,
+        decoration: InputDecoration(
+          hintText: label,
+          filled: true,
+          fillColor: const Color(0xFFF2F2F2),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
           ),
+        ),
+        validator: (value) {
+          if (label == "First Name" || label == "Last Name") {
+            if (value == null || value.isEmpty) return 'Required';
+          }
+          return null;
+        },
+      ),
+    );
+  }
+
+  Widget _dropdown(
+    String label,
+    List<String> items,
+    String? value,
+    Function(String?) onChanged,
+  ) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F2F2),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: value,
+          hint: Text(label, style: TextStyle(color: Colors.grey.shade600)),
+          isExpanded: true,
+          icon: const Icon(Icons.keyboard_arrow_down),
+          items: items.map((String item) {
+            return DropdownMenuItem<String>(value: item, child: Text(item));
+          }).toList(),
+          onChanged: onChanged,
         ),
       ),
     );

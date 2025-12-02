@@ -1,7 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:enanas/home_page.dart';
-import 'package:enanas/annoucement.dart';
-import 'package:enanas/profile.dart';
 
 // Define the colors
 const Color eNanasGreen = Color(0xFF0C512D);

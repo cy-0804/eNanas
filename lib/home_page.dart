@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:enanas/widgets/app_bottom_nav.dart';
 import 'package:enanas/announcement_view.dart';
 import 'package:enanas/services/firestore_service.dart';
+import 'package:enanas/services/farm_service.dart';
+import 'package:enanas/farm_setup1.dart';
+import 'package:enanas/widgets/time_ago.dart';
+import 'package:enanas/harvest_schedule.dart';
 import 'dart:io';
 
 // Define the primary brand color
@@ -12,7 +15,9 @@ const Color eNanasGrey = Color(0xFFF7F7F7);
 const Color eNanasOrange = Color(0xFFF5B767);
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final Function(int)? onTabChange;
+
+  const HomePage({super.key, this.onTabChange});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -20,6 +25,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final FirestoreService _firestoreService = FirestoreService();
+  final FarmService _farmService = FarmService();
 
   // Reusable widget for the 'See All' link
   Widget _buildSeeAllText() {
@@ -85,57 +91,13 @@ class _HomePageState extends State<HomePage> {
                                 color: eNanasGreen,
                               ),
                             ),
-                            Icon(
-                              Icons.more_vert,
-                              size: 28,
-                              color: Color(0xFF5A5A5A),
-                            ), // Adjusted icon color
                           ],
                         ),
                       ),
 
-                      // ---------------- SEARCH BAR ----------------
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Container(
-                          height: 48,
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          decoration: BoxDecoration(
-                            color: eNanasGrey,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: Colors.transparent),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(
-                                Icons.search,
-                                color: Color(0xFF909090),
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              const Expanded(
-                                child: TextField(
-                                  decoration: InputDecoration(
-                                    isCollapsed: true,
-                                    border: InputBorder.none,
-                                    hintText: "Search",
-                                    hintStyle: TextStyle(
-                                      color: Color(0xFF909090),
-                                    ),
-                                    contentPadding: EdgeInsets.zero,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-
                       // ---------------- BANNER ----------------
                       Container(
-                        height: 160, // Parent container sets the height
-                        margin: const EdgeInsets.symmetric(horizontal: 40),
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
                         decoration: BoxDecoration(
                           color: Colors.grey.shade300,
                           borderRadius: BorderRadius.circular(10),
@@ -143,8 +105,10 @@ class _HomePageState extends State<HomePage> {
                         clipBehavior: Clip.hardEdge,
                         child: Image.asset(
                           'assets/img/homepagebanner.png',
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Container(color: Colors.grey),
+                          fit: BoxFit.fitWidth,
+                          alignment: Alignment.center,
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(height: 200, color: Colors.grey),
                         ),
                       ),
 
@@ -157,61 +121,294 @@ class _HomePageState extends State<HomePage> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             _buildSectionTitle("My Farms"),
-                            _buildSeeAllText(),
+                            GestureDetector(
+                              onTap: () {
+                                if (widget.onTabChange != null) {
+                                  widget.onTabChange!(2); // Switch to Farm tab
+                                }
+                              },
+                              child: _buildSeeAllText(),
+                            ),
                           ],
                         ),
                       ),
 
                       const SizedBox(height: 16),
 
-                      // ---------------- ADD FARM (PLACEHOLDER FOR FARM LIST) ----------------
+                      // ---------------- FARM LIST / CAROUSEL ----------------
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Column(
-                          children: [
-                            Container(
-                              width: double.infinity,
-                              height: 100,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: const Color(0xFFE5E7EB)),
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: const BoxDecoration(
-                                      color: Color(
-                                        0xFFE0E0E0,
-                                      ), // Light grey background
-                                      shape: BoxShape.circle, // Circle shape
+                        child: StreamBuilder<QuerySnapshot>(
+                          stream: _farmService.getFarmsStream(),
+                          builder: (context, snapshot) {
+                            if (snapshot.hasError) {
+                              return Text('Error: ${snapshot.error}');
+                            }
+
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
+                            }
+
+                            final farms = snapshot.data?.docs ?? [];
+
+                            if (farms.isEmpty) {
+                              // Show "Start Setting Up Your Farm" button if no farms
+                              return GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          const FarmSetup1Page(),
                                     ),
-                                    child: const Center(
-                                      child: Icon(
-                                        Icons.add,
-                                        size: 24,
-                                        color: Color(
-                                          0xFF505050,
-                                        ), // Dark grey icon
+                                  );
+                                },
+                                child: Container(
+                                  width: double.infinity,
+                                  height: 100,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFFE5E7EB),
+                                    ),
+                                  ),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: const BoxDecoration(
+                                          color: Color(
+                                            0xFFE0E0E0,
+                                          ), // Light grey background
+                                          shape:
+                                              BoxShape.circle, // Circle shape
+                                        ),
+                                        child: const Center(
+                                          child: Icon(
+                                            Icons.add,
+                                            size: 24,
+                                            color: Color(
+                                              0xFF505050,
+                                            ), // Dark grey icon
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        "Start Setting Up Your Farm",
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w500,
+                                          color: Colors.black87,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }
+
+                            // Show Carousel if farms exist
+                            return SizedBox(
+                              height: 170,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount:
+                                    farms.length + 1, // +1 for "Add Farm" card
+                                itemBuilder: (context, index) {
+                                  if (index == farms.length) {
+                                    // "Add Farm" Card at the end
+                                    return GestureDetector(
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) =>
+                                                const FarmSetup1Page(),
+                                          ),
+                                        );
+                                      },
+                                      child: Container(
+                                        width: 120,
+                                        margin: const EdgeInsets.only(
+                                          right: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFF9FAFB),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          border: Border.all(
+                                            color: const Color(0xFFE5E7EB),
+                                          ),
+                                        ),
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Container(
+                                              width: 40,
+                                              height: 40,
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFE5E7EB),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: const Icon(
+                                                Icons.add,
+                                                color: Color(0xFF6B7280),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            const Text(
+                                              "Add Farm",
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w500,
+                                                color: Color(0xFF6B7280),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    );
+                                  }
+
+                                  final farm =
+                                      farms[index].data()
+                                          as Map<String, dynamic>;
+                                  final farmName = farm['farmName'] ?? 'Farm';
+                                  final location = farm['location'] ?? '';
+
+                                  return GestureDetector(
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              HarvestSchedulePage(
+                                                farmId: farms[index].id,
+                                                farmName: farmName,
+                                              ),
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      width: 240,
+                                      margin: const EdgeInsets.only(right: 12),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: const Color(0xFFE5E7EB),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withOpacity(
+                                              0.05,
+                                            ),
+                                            blurRadius: 4,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          // Farm Image / Icon Placeholder
+                                          Expanded(
+                                            flex: 3,
+                                            child: Container(
+                                              decoration: const BoxDecoration(
+                                                color: Color(0xFFE8F5E9),
+                                                borderRadius: BorderRadius.only(
+                                                  topLeft: Radius.circular(11),
+                                                  topRight: Radius.circular(11),
+                                                ),
+                                              ),
+                                              child: Center(
+                                                child: Icon(
+                                                  Icons.spa,
+                                                  size: 48,
+                                                  color: eNanasGreen
+                                                      .withOpacity(0.5),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          // Farm Details
+                                          Expanded(
+                                            flex: 2,
+                                            child: Padding(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 12,
+                                                    vertical: 8,
+                                                  ),
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment.center,
+                                                children: [
+                                                  Text(
+                                                    farmName,
+                                                    maxLines: 1,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: const TextStyle(
+                                                      fontSize: 14,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                      color: Color(0xFF111827),
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    children: [
+                                                      const Icon(
+                                                        Icons.location_on,
+                                                        size: 12,
+                                                        color: Color(
+                                                          0xFF6B7280,
+                                                        ),
+                                                      ),
+                                                      const SizedBox(width: 4),
+                                                      Expanded(
+                                                        child: Text(
+                                                          location,
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style:
+                                                              const TextStyle(
+                                                                fontSize: 12,
+                                                                color: Color(
+                                                                  0xFF6B7280,
+                                                                ),
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  const Text(
-                                    "Start Setting Up Your Farm",
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: Colors.black87,
-                                    ),
-                                  ),
-                                ],
+                                  );
+                                },
                               ),
-                            ),
-                          ],
+                            );
+                          },
                         ),
                       ),
 
@@ -224,7 +421,16 @@ class _HomePageState extends State<HomePage> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             _buildSectionTitle("Today's Announcements"),
-                            _buildSeeAllText(),
+                            GestureDetector(
+                              onTap: () {
+                                if (widget.onTabChange != null) {
+                                  widget.onTabChange!(
+                                    1,
+                                  ); // Switch to Announcement tab
+                                }
+                              },
+                              child: _buildSeeAllText(),
+                            ),
                           ],
                         ),
                       ),
@@ -236,29 +442,34 @@ class _HomePageState extends State<HomePage> {
                           horizontal: 16,
                         ),
                         child: StreamBuilder<QuerySnapshot>(
-                          stream: _firestoreService.getAnnouncementsStream(),
+                          stream: _firestoreService
+                              .getRecentAnnouncementsStream(),
                           builder: (context, snapshot) {
                             if (snapshot.hasError) {
                               return Text('Error: ${snapshot.error}');
                             }
 
-                            if (snapshot.connectionState == ConnectionState.waiting) {
-                              return const Center(child: CircularProgressIndicator());
+                            if (snapshot.connectionState ==
+                                ConnectionState.waiting) {
+                              return const Center(
+                                child: CircularProgressIndicator(),
+                              );
                             }
 
                             final docs = snapshot.data?.docs ?? [];
                             final today = DateTime.now();
-                            
+
                             final todaysAnnouncements = docs.where((doc) {
                               final data = doc.data() as Map<String, dynamic>;
                               final timestamp = data['dateTime'];
                               if (timestamp == null) return false;
-                              
+
                               DateTime date;
                               if (timestamp is Timestamp) {
                                 date = timestamp.toDate();
                               } else if (timestamp is String) {
-                                date = DateTime.tryParse(timestamp) ?? DateTime(0);
+                                date =
+                                    DateTime.tryParse(timestamp) ?? DateTime(0);
                               } else {
                                 return false;
                               }
@@ -275,7 +486,9 @@ class _HomePageState extends State<HomePage> {
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFF9FAFB),
                                   borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                                  border: Border.all(
+                                    color: const Color(0xFFE5E7EB),
+                                  ),
                                 ),
                                 child: Column(
                                   children: const [
@@ -300,7 +513,8 @@ class _HomePageState extends State<HomePage> {
 
                             return Column(
                               children: todaysAnnouncements.take(3).map((doc) {
-                                final announcement = doc.data() as Map<String, dynamic>;
+                                final announcement =
+                                    doc.data() as Map<String, dynamic>;
                                 final String? imagePath = announcement['image'];
 
                                 return GestureDetector(
@@ -308,10 +522,11 @@ class _HomePageState extends State<HomePage> {
                                     Navigator.push(
                                       context,
                                       MaterialPageRoute(
-                                        builder: (context) => AnnouncementViewPage(
-                                          announcement: announcement,
-                                          docId: doc.id,
-                                        ),
+                                        builder: (context) =>
+                                            AnnouncementViewPage(
+                                              announcement: announcement,
+                                              docId: doc.id,
+                                            ),
                                       ),
                                     );
                                   },
@@ -329,38 +544,61 @@ class _HomePageState extends State<HomePage> {
                                           offset: const Offset(0, 2),
                                         ),
                                       ],
-                                      border: Border.all(color: const Color(0xFFE5E7EB)),
+                                      border: Border.all(
+                                        color: const Color(0xFFE5E7EB),
+                                      ),
                                     ),
                                     child: Row(
                                       children: [
                                         // Image
-                                        if (imagePath != null && imagePath.isNotEmpty)
+                                        if (imagePath != null &&
+                                            imagePath.isNotEmpty)
                                           ClipRRect(
-                                            borderRadius: BorderRadius.circular(8),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
                                             child: imagePath.startsWith('http')
                                                 ? Image.network(
                                                     imagePath,
                                                     width: 60,
                                                     height: 60,
                                                     fit: BoxFit.cover,
-                                                    errorBuilder: (context, error, stackTrace) => _buildImageError(),
+                                                    errorBuilder:
+                                                        (
+                                                          context,
+                                                          error,
+                                                          stackTrace,
+                                                        ) => _buildImageError(),
                                                   )
-                                                : (imagePath.startsWith('assets')
-                                                    ? Image.asset(
-                                                        imagePath,
-                                                        width: 60,
-                                                        height: 60,
-                                                        fit: BoxFit.cover,
-                                                        errorBuilder: (context, error, stackTrace) => _buildImageError(),
+                                                : (imagePath.startsWith(
+                                                        'assets',
                                                       )
-                                                    : Image.file(
-                                                        File(imagePath),
-                                                        width: 60,
-                                                        height: 60,
-                                                        fit: BoxFit.cover,
-                                                        errorBuilder: (context, error, stackTrace) => _buildImageError(),
-                                                      )
-                                                  ),
+                                                      ? Image.asset(
+                                                          imagePath,
+                                                          width: 60,
+                                                          height: 60,
+                                                          fit: BoxFit.cover,
+                                                          errorBuilder:
+                                                              (
+                                                                context,
+                                                                error,
+                                                                stackTrace,
+                                                              ) =>
+                                                                  _buildImageError(),
+                                                        )
+                                                      : Image.file(
+                                                          File(imagePath),
+                                                          width: 60,
+                                                          height: 60,
+                                                          fit: BoxFit.cover,
+                                                          errorBuilder:
+                                                              (
+                                                                context,
+                                                                error,
+                                                                stackTrace,
+                                                              ) =>
+                                                                  _buildImageError(),
+                                                        )),
                                           )
                                         else
                                           _buildImageError(),
@@ -368,10 +606,12 @@ class _HomePageState extends State<HomePage> {
                                         // Text Content
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                announcement['title'] ?? 'No Title',
+                                                announcement['title'] ??
+                                                    'No Title',
                                                 maxLines: 1,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
@@ -382,7 +622,8 @@ class _HomePageState extends State<HomePage> {
                                               ),
                                               const SizedBox(height: 4),
                                               Text(
-                                                announcement['description'] ?? '',
+                                                announcement['description'] ??
+                                                    '',
                                                 maxLines: 2,
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
@@ -391,8 +632,10 @@ class _HomePageState extends State<HomePage> {
                                                 ),
                                               ),
                                               const SizedBox(height: 4),
-                                              Text(
-                                                announcement['time'] ?? '',
+                                              TimeAgo(
+                                                timestamp:
+                                                    announcement['dateTime'] ??
+                                                    announcement['time'],
                                                 style: const TextStyle(
                                                   fontSize: 10,
                                                   color: Color(0xFF9CA3AF),

@@ -6,10 +6,10 @@ import 'package:enanas/services/user_service.dart';
 class AuthService {
   // Firebase Auth instance
   final FirebaseAuth _auth = FirebaseAuth.instance;
-  
+
   // Google Sign-In instance
   final GoogleSignIn _googleSignIn = GoogleSignIn();
-  
+
   // User Service instance
   final UserService _userService = UserService();
 
@@ -31,7 +31,8 @@ class AuthService {
       }
 
       // Obtain the auth details from the request
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
+      final GoogleSignInAuthentication googleAuth =
+          await googleUser.authentication;
 
       // Create a new credential
       final credential = GoogleAuthProvider.credential(
@@ -40,8 +41,14 @@ class AuthService {
       );
 
       // Sign in to Firebase with the Google credential
-      final UserCredential userCredential = await _auth.signInWithCredential(credential);
-      
+      final UserCredential userCredential = await _auth.signInWithCredential(
+        credential,
+      );
+
+      if (userCredential.user != null) {
+        await ensureUserProfileExists(userCredential.user!);
+      }
+
       return userCredential;
     } on FirebaseAuthException catch (e) {
       // Handle Firebase-specific errors
@@ -49,6 +56,41 @@ class AuthService {
     } catch (e) {
       // Handle other errors
       throw Exception('Failed to sign in with Google: ${e.toString()}');
+    }
+  }
+
+  // Ensure user profile exists in Firestore
+  Future<void> ensureUserProfileExists(User user) async {
+    try {
+      final userProfile = await _userService.getUserProfile(user.uid);
+
+      if (userProfile == null) {
+        // Create new user profile
+        // Generate a username from email or display name
+        String username =
+            user.email?.split('@')[0] ?? 'user_${user.uid.substring(0, 6)}';
+        // Ensure username is valid (alphanumeric)
+        username = username.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
+        if (username.length < 3) username = '${username}123';
+
+        // Check if username is taken, if so append random numbers
+        bool isAvailable = await _userService.isUsernameAvailable(username);
+        while (!isAvailable) {
+          username =
+              '${username}_${DateTime.now().millisecondsSinceEpoch % 1000}';
+          isAvailable = await _userService.isUsernameAvailable(username);
+        }
+
+        await _userService.createUserProfile(
+          userId: user.uid,
+          username: username,
+          email: user.email ?? '',
+          displayName: user.displayName,
+        );
+      }
+    } catch (e) {
+      debugPrint('Error ensuring user profile exists: $e');
+      // Don't throw, just log. We want to try to proceed if possible.
     }
   }
 
@@ -88,46 +130,55 @@ class AuthService {
   }
 
   // Handle Firebase Auth errors
-  String _handleFirebaseAuthError(FirebaseAuthException e) {
+  Exception _handleFirebaseAuthError(FirebaseAuthException e) {
     switch (e.code) {
       case 'account-exists-with-different-credential':
-        return 'An account already exists with the same email address but different sign-in credentials.';
+        return Exception(
+          'An account already exists with the same email address but different sign-in credentials.',
+        );
       case 'invalid-credential':
-        return 'The credential received is malformed or has expired.';
+        return Exception('Incorrect username or password.');
       case 'operation-not-allowed':
-        return 'This sign-in method is not enabled. Please contact support.';
+        return Exception(
+          'This sign-in method is not enabled. Please contact support.',
+        );
       case 'user-disabled':
-        return 'This user account has been disabled.';
+        return Exception('This user account has been disabled.');
       case 'user-not-found':
-        return 'No user found with this credential.';
+        return Exception('Incorrect username or password.');
       case 'wrong-password':
-        return 'Wrong password provided.';
+        return Exception('Incorrect username or password.');
       case 'invalid-verification-code':
-        return 'Invalid verification code.';
+        return Exception('Invalid verification code.');
       case 'invalid-verification-id':
-        return 'Invalid verification ID.';
+        return Exception('Invalid verification ID.');
       case 'network-request-failed':
-        return 'Network error occurred. Please check your internet connection.';
+        return Exception(
+          'Network error occurred. Please check your internet connection.',
+        );
       default:
-        return 'An error occurred: ${e.message}';
+        return Exception('An error occurred: ${e.message}');
     }
   }
 
   // Sign in with username and password
-  Future<UserCredential?> signInWithUsernamePassword(String username, String password) async {
+  Future<UserCredential?> signInWithUsernamePassword(
+    String username,
+    String password,
+  ) async {
     try {
       // Look up email from username
       final email = await _userService.getEmailByUsername(username);
-      
+
       if (email == null) {
-        throw Exception('Username not found. Please check your username or sign up.');
+        throw Exception(
+          'Username not found. Please check your username or sign up.',
+        );
       }
-      
+
       // Sign in with email and password
-      final UserCredential userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      final UserCredential userCredential = await _auth
+          .signInWithEmailAndPassword(email: email, password: password);
       return userCredential;
     } on FirebaseAuthException catch (e) {
       throw _handleFirebaseAuthError(e);
@@ -137,12 +188,13 @@ class AuthService {
   }
 
   // Email and password sign in (for future use)
-  Future<UserCredential?> signInWithEmailPassword(String email, String password) async {
+  Future<UserCredential?> signInWithEmailPassword(
+    String email,
+    String password,
+  ) async {
     try {
-      final UserCredential userCredential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      final UserCredential userCredential = await _auth
+          .signInWithEmailAndPassword(email: email, password: password);
       return userCredential;
     } on FirebaseAuthException catch (e) {
       throw _handleFirebaseAuthError(e);
@@ -152,12 +204,13 @@ class AuthService {
   }
 
   // Create account with email and password (for future use)
-  Future<UserCredential?> createUserWithEmailPassword(String email, String password) async {
+  Future<UserCredential?> createUserWithEmailPassword(
+    String email,
+    String password,
+  ) async {
     try {
-      final UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
+      final UserCredential userCredential = await _auth
+          .createUserWithEmailAndPassword(email: email, password: password);
       return userCredential;
     } on FirebaseAuthException catch (e) {
       throw _handleFirebaseAuthError(e);
@@ -174,6 +227,28 @@ class AuthService {
       throw _handleFirebaseAuthError(e);
     } catch (e) {
       throw Exception('Failed to send password reset email: ${e.toString()}');
+    }
+  }
+
+  // Update password
+  Future<void> updatePassword(String newPassword) async {
+    try {
+      final user = _auth.currentUser;
+      if (user != null) {
+        await user.updatePassword(newPassword);
+      } else {
+        throw Exception('No user signed in');
+      }
+    } on FirebaseAuthException catch (e) {
+      // If requires recent login
+      if (e.code == 'requires-recent-login') {
+        throw Exception(
+          'For security reasons, please log out and log in again to change your password.',
+        );
+      }
+      throw _handleFirebaseAuthError(e);
+    } catch (e) {
+      throw Exception('Failed to update password: ${e.toString()}');
     }
   }
 }
