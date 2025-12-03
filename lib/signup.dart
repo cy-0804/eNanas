@@ -105,6 +105,33 @@ class _SignUpPageState extends State<SignUpPage> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final userCredential = await _authService.signInWithGoogle();
+
+      if (userCredential != null && mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainScreen()),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        _showErrorDialog(e.toString().replaceAll('Exception: ', ''));
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     const Color textMain = Color(0xFF0D1814);
@@ -259,7 +286,11 @@ class _SignUpPageState extends State<SignUpPage> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _buildSocialBtn('assets/img/google.png', borderColor),
+                    _buildSocialBtn(
+                      'assets/img/google.png',
+                      borderColor,
+                      onTap: _handleGoogleSignIn,
+                    ),
                   ],
                 ),
 
@@ -331,7 +362,11 @@ class _SignUpPageState extends State<SignUpPage> {
     );
   }
 
-  Widget _buildSocialBtn(String assetPath, Color borderColor) {
+  Widget _buildSocialBtn(
+    String assetPath,
+    Color borderColor, {
+    VoidCallback? onTap,
+  }) {
     return Container(
       width: 48,
       height: 48,
@@ -344,7 +379,7 @@ class _SignUpPageState extends State<SignUpPage> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: () {},
+          onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.all(12.0),
             child: Image.asset(assetPath, fit: BoxFit.contain),

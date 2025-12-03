@@ -38,14 +38,213 @@ class _EditProfilePageState extends State<EditProfilePage> {
   String? _selectedShopState;
   String? _selectedShopCity;
 
-  // Mock data for dropdowns
-  final List<String> _states = ['Melaka', 'Selangor', 'Johor', 'Penang'];
-  final List<String> _cities = [
-    'Ayer Keroh',
-    'Melaka City',
-    'Jasin',
-    'Alor Gajah',
-  ];
+  // Malaysia States and Cities Data
+  final Map<String, List<String>> _malaysiaPlaces = {
+    'Johor': [
+      'Johor Bahru',
+      'Tebrau',
+      'Pasir Gudang',
+      'Bukit Indah',
+      'Skudai',
+      'Kluang',
+      'Batu Pahat',
+      'Muar',
+      'Ulu Tiram',
+      'Senai',
+      'Segamat',
+      'Kulai',
+      'Kota Tinggi',
+      'Pontian Kechil',
+      'Tangkak',
+      'Bukit Bakri',
+      'Yong Peng',
+      'Pekan Nenas',
+      'Labis',
+      'Mersing',
+      'Simpang Renggam',
+      'Parit Raja',
+      'Kelapa Sawit',
+      'Buloh Kasap',
+      'Chaah',
+    ],
+    'Kedah': [
+      'Sungai Petani',
+      'Alor Setar',
+      'Kulim',
+      'Jitra',
+      'Baling',
+      'Pendang',
+      'Langkawi',
+      'Yan',
+      'Sik',
+      'Kuala Nerang',
+      'Pokok Sena',
+      'Bandar Baharu',
+    ],
+    'Kelantan': [
+      'Kota Bharu',
+      'Pangkal Kalong',
+      'Tanah Merah',
+      'Peringat',
+      'Wakaf Bharu',
+      'Kadok',
+      'Pasir Mas',
+      'Gua Musang',
+      'Kuala Krai',
+      'Tumpat',
+    ],
+    'Melaka': [
+      'Melaka City',
+      'Batu Berendam',
+      'Ayer Keroh',
+      'Klebang',
+      'Masjid Tanah',
+      'Sungai Udang',
+      'Bukit Rambai',
+      'Alor Gajah',
+      'Jasin',
+    ],
+    'Negeri Sembilan': [
+      'Seremban',
+      'Port Dickson',
+      'Nilai',
+      'Bahau',
+      'Tampin',
+      'Kuala Pilah',
+    ],
+    'Pahang': [
+      'Kuantan',
+      'Temerloh',
+      'Bentong',
+      'Mentakab',
+      'Raub',
+      'Jerantut',
+      'Pekan',
+      'Kuala Lipis',
+      'Bandar Jengka',
+      'Bukit Tinggi',
+    ],
+    'Penang': [
+      'George Town',
+      'Bukit Mertajam',
+      'Sungai Ara',
+      'Gelugor',
+      'Ayer Itam',
+      'Butterworth',
+      'Perai',
+      'Nibong Tebal',
+      'Permatang Pauh',
+      'Tanjung Tokong',
+      'Kepala Batas',
+      'Tanjung Bungah',
+      'Juru',
+    ],
+    'Perak': [
+      'Ipoh',
+      'Taiping',
+      'Sitiawan',
+      'Simpang Empat',
+      'Teluk Intan',
+      'Batu Gajah',
+      'Lumut',
+      'Kampung Koh',
+      'Kuala Kangsar',
+      'Sungai Siput Utara',
+      'Tapah',
+      'Bidor',
+      'Parit Buntar',
+      'Ayer Tawar',
+      'Bagan Serai',
+      'Tanjung Malim',
+      'Pantai Remis',
+      'Kampar',
+    ],
+    'Perlis': ['Kangar', 'Kuala Perlis'],
+    'Sabah': [
+      'Kota Kinabalu',
+      'Sandakan',
+      'Tawau',
+      'Lahad Datu',
+      'Keningau',
+      'Putatan',
+      'Donggongon',
+      'Semporna',
+      'Kudat',
+      'Kunak',
+      'Papar',
+      'Ranau',
+      'Beaufort',
+      'Kinarut',
+      'Kota Belud',
+    ],
+    'Sarawak': [
+      'Kuching',
+      'Miri',
+      'Sibu',
+      'Bintulu',
+      'Limbang',
+      'Sarikei',
+      'Sri Aman',
+      'Kapit',
+      'Batu 8',
+      'Kota Samarahan',
+    ],
+    'Selangor': [
+      'Subang Jaya',
+      'Klang',
+      'Ampang Jaya',
+      'Shah Alam',
+      'Petaling Jaya',
+      'Cheras',
+      'Kajang',
+      'Selayang Baru',
+      'Rawang',
+      'Taman Greenwood',
+      'Semenyih',
+      'Banting',
+      'Balakong',
+      'Gombak Setia',
+      'Kuala Selangor',
+      'Serendah',
+      'Bukit Beruntung',
+      'Pengkalan Kundang',
+      'Jenjarom',
+      'Sungai Besar',
+      'Batu Arang',
+      'Tanjung Sepat',
+      'Kuang',
+      'Kuala Kubu Baharu',
+      'Batang Berjuntai',
+      'Bandar Baru Salak Tinggi',
+      'Sekinchan',
+      'Sabak',
+      'Tanjung Karang',
+      'Beranang',
+      'Sungai Pelek',
+    ],
+    'Terengganu': [
+      'Kuala Terengganu',
+      'Chukai',
+      'Dungun',
+      'Kerteh',
+      'Kuala Berang',
+      'Marang',
+      'Paka',
+      'Jerteh',
+    ],
+    'Kuala Lumpur': ['Kuala Lumpur'],
+    'Labuan': ['Labuan'],
+    'Putrajaya': ['Putrajaya'],
+  };
+
+  List<String> get _states => _malaysiaPlaces.keys.toList()..sort();
+
+  List<String> _getCitiesForState(String? state) {
+    if (state == null || !_malaysiaPlaces.containsKey(state)) {
+      return [];
+    }
+    return _malaysiaPlaces[state]!..sort();
+  }
 
   @override
   void initState() {
@@ -75,9 +274,33 @@ class _EditProfilePageState extends State<EditProfilePage> {
             _tiktokController.text = data['tiktok'] ?? '';
 
             _selectedState = data['state'];
-            _selectedCity = data['city'];
+            // Validate if the loaded city belongs to the state, otherwise reset
+            if (_selectedState != null &&
+                _malaysiaPlaces.containsKey(_selectedState)) {
+              final cities = _malaysiaPlaces[_selectedState]!;
+              if (cities.contains(data['city'])) {
+                _selectedCity = data['city'];
+              } else {
+                _selectedCity = null;
+              }
+            } else {
+              _selectedCity = null;
+            }
+
             _selectedShopState = data['shopState'];
-            _selectedShopCity = data['shopCity'];
+            // Validate shop city
+            if (_selectedShopState != null &&
+                _malaysiaPlaces.containsKey(_selectedShopState)) {
+              final cities = _malaysiaPlaces[_selectedShopState]!;
+              if (cities.contains(data['shopCity'])) {
+                _selectedShopCity = data['shopCity'];
+              } else {
+                _selectedShopCity = null;
+              }
+            } else {
+              _selectedShopCity = null;
+            }
+
             _currentImageUrl = data['profileImage'];
           });
         }
@@ -241,36 +464,36 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                         fit: BoxFit.cover,
                                       )
                                     : (_currentImageUrl != null &&
-                                              _currentImageUrl!.isNotEmpty
-                                          ? Image.network(
-                                              _currentImageUrl!,
-                                              width: 120,
-                                              height: 120,
-                                              fit: BoxFit.cover,
-                                              errorBuilder:
-                                                  (
-                                                    context,
-                                                    error,
-                                                    stackTrace,
-                                                  ) => Container(
-                                                    width: 120,
-                                                    height: 120,
-                                                    color: Colors.grey[300],
-                                                    child: const Icon(
-                                                      Icons.person,
-                                                      size: 60,
-                                                    ),
+                                            _currentImageUrl!.isNotEmpty
+                                        ? Image.network(
+                                            _currentImageUrl!,
+                                            width: 120,
+                                            height: 120,
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (
+                                                  context,
+                                                  error,
+                                                  stackTrace,
+                                                ) => Container(
+                                                  width: 120,
+                                                  height: 120,
+                                                  color: Colors.grey[300],
+                                                  child: const Icon(
+                                                    Icons.person,
+                                                    size: 60,
                                                   ),
-                                            )
-                                          : Container(
-                                              width: 120,
-                                              height: 120,
-                                              color: Colors.grey[300],
-                                              child: const Icon(
-                                                Icons.person,
-                                                size: 60,
-                                              ),
-                                            )),
+                                                ),
+                                          )
+                                        : Container(
+                                            width: 120,
+                                            height: 120,
+                                            color: Colors.grey[300],
+                                            child: const Icon(
+                                              Icons.person,
+                                              size: 60,
+                                            ),
+                                          )),
                               ),
 
                               Positioned(
@@ -330,11 +553,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           "Choose State",
                           _states,
                           _selectedState,
-                          (val) => setState(() => _selectedState = val),
+                          (val) => setState(() {
+                            _selectedState = val;
+                            _selectedCity = null; // Reset city when state changes
+                          }),
                         ),
                         _dropdown(
                           "Choose City",
-                          _cities,
+                          _getCitiesForState(_selectedState),
                           _selectedCity,
                           (val) => setState(() => _selectedCity = val),
                         ),
@@ -357,11 +583,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           "Choose State",
                           _states,
                           _selectedShopState,
-                          (val) => setState(() => _selectedShopState = val),
+                          (val) => setState(() {
+                            _selectedShopState = val;
+                            _selectedShopCity =
+                                null; // Reset shop city when state changes
+                          }),
                         ),
                         _dropdown(
                           "Choose City",
-                          _cities,
+                          _getCitiesForState(_selectedShopState),
                           _selectedShopCity,
                           (val) => setState(() => _selectedShopCity = val),
                         ),

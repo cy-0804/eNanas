@@ -1,0 +1,167 @@
+﻿> Task :gradle:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :gradle:compileKotlin UP-TO-DATE
+> Task :gradle:compileJava NO-SOURCE
+> Task :gradle:compileGroovy NO-SOURCE
+> Task :gradle:pluginDescriptors UP-TO-DATE
+> Task :gradle:processResources UP-TO-DATE
+> Task :gradle:classes UP-TO-DATE
+> Task :gradle:jar UP-TO-DATE
+
+> Task :app:signingReport
+Variant: debug
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+Variant: release
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+Variant: profile
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :cloud_firestore:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :firebase_auth:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :firebase_core:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :firebase_storage:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :flutter_plugin_android_lifecycle:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :google_sign_in_android:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :image_picker_android:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :path_provider_android:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :share_plus:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+> Task :url_launcher_android:signingReport
+Variant: debugAndroidTest
+Config: debug
+Store: C:\Users\yijin\.android\debug.keystore
+Alias: AndroidDebugKey
+MD5: CF:C3:40:D7:7D:B2:0B:CB:74:02:D9:3F:FB:1E:C4:EE
+SHA1: 77:EB:41:DB:07:4F:A9:0F:25:81:EA:4D:5C:B6:6B:80:B2:D8:8C:B2
+SHA-256: 6E:62:62:86:A6:8D:85:30:E3:06:49:D8:34:17:DC:D8:FA:55:3B:87:ED:9F:EF:0E:D1:B9:A4:C7:5B:24:E5:7E
+Valid until: Friday, 1 October 2055
+----------
+
+[Incubating] Problems report is available at: file:///D:/UTeM/Y3S1/SPM/SULAM%20Project/eNanas/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.14/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2s
+15 actionable tasks: 11 executed, 4 up-to-date
