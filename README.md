@@ -1,16 +1,10 @@
-# enanas
+# Group Member
 
-A new Flutter project.
+1. HO XIN YONG (B032310518)
+2. CHAI YI JING (B032310827)
+3. NATALIE TAN WEI MEI (B032310844)
+4. ANG CHA YAN (B032310478)
 
-## Getting Started
+# Documentation
 
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Please read full documentation here : https://sites.google.com/view/enanas/home
