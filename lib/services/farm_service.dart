@@ -301,4 +301,32 @@ class FarmService {
       throw Exception('Failed to get latest schedule: ${e.toString()}');
     }
   }
+
+  // Delete farm and all its subcollections
+  Future<void> deleteFarm(String farmId) async {
+    try {
+      final batch = _firestore.batch();
+      final farmRef = _firestore.collection('farms').doc(farmId);
+
+      // 1. Delete all plots
+      final plotsSnapshot = await farmRef.collection('plots').get();
+      for (var doc in plotsSnapshot.docs) {
+        batch.delete(doc.reference);
+      }
+
+      // 2. Delete all harvest schedules
+      final schedulesSnapshot =
+          await farmRef.collection('harvest_schedules').get();
+      for (var doc in schedulesSnapshot.docs) {
+        batch.delete(doc.reference);
+      }
+
+      // 3. Delete the farm document itself
+      batch.delete(farmRef);
+
+      await batch.commit();
+    } catch (e) {
+      throw Exception('Failed to delete farm: ${e.toString()}');
+    }
+  }
 }

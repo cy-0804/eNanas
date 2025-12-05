@@ -7,6 +7,7 @@ import 'package:enanas/models/farm_model.dart';
 import 'package:enanas/manage_harvest.dart';
 import 'package:enanas/models/plot_model.dart';
 import 'package:enanas/edit_plot_details.dart';
+import 'package:enanas/main_screen.dart';
 
 class HarvestSchedulePage extends StatefulWidget {
   final String farmId;
@@ -24,6 +25,7 @@ class HarvestSchedulePage extends StatefulWidget {
 
 class _HarvestSchedulePageState extends State<HarvestSchedulePage> {
   int _selectedTab = 0; // 0: Harvest Planning Schedule, 1: Plot Details
+  bool _isDeleting = false;
   final FarmService _farmService = FarmService();
   late Stream<DocumentSnapshot> _farmStream;
   late Stream<QuerySnapshot> _schedulesStream;
@@ -73,6 +75,11 @@ class _HarvestSchedulePageState extends State<HarvestSchedulePage> {
         }
 
         if (farmSnapshot.hasData && !farmSnapshot.data!.exists) {
+          if (_isDeleting) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
           return const Scaffold(body: Center(child: Text("Farm not found")));
         }
 
@@ -97,6 +104,12 @@ class _HarvestSchedulePageState extends State<HarvestSchedulePage> {
               icon: const Icon(Icons.arrow_back, color: Colors.black),
               onPressed: () => Navigator.pop(context),
             ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.delete_outline, color: Colors.red),
+                onPressed: () => _showDeleteConfirmationDialog(context),
+              ),
+            ],
           ),
           body: Stack(
             children: [
@@ -685,6 +698,95 @@ class _HarvestSchedulePageState extends State<HarvestSchedulePage> {
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _showDeleteConfirmationDialog(BuildContext context) async {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false, // user must tap button!
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: const Text('Delete Farm'),
+          content: SingleChildScrollView(
+            child: ListBody(
+              children: const <Widget>[
+                Text('Are you sure you want to delete this farm?'),
+                Text(
+                  'This action cannot be undone and will delete all associated plots and schedules.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              child: const Text('Cancel'),
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+            ),
+            TextButton(
+              child: const Text(
+                'Delete',
+                style: TextStyle(color: Colors.red),
+              ),
+              onPressed: () async {
+                Navigator.of(dialogContext).pop(); // Close dialog
+                try {
+                  // Show loading indicator
+                  showDialog(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (BuildContext loadingContext) {
+                      return const Center(child: CircularProgressIndicator());
+                    },
+                  );
+
+                  setState(() {
+                    _isDeleting = true;
+                  });
+
+                  await _farmService.deleteFarm(widget.farmId);
+
+                  // Close loading indicator
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                  }
+
+                  // Go back to MainScreen (Home)
+                  if (context.mounted) {
+                    Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const MainScreen(),
+                      ),
+                      (route) => false,
+                    );
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Farm deleted successfully'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  // Close loading indicator if open
+                  if (context.mounted) {
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Error deleting farm: $e'),
+                        backgroundColor: Colors.red,
+                      ),
+                    );
+                  }
+                }
+              },
+            ),
+          ],
+        );
+      },
     );
   }
 }
